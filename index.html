@@ -827,6 +827,14 @@ let recentSetters = JSON.parse(localStorage.getItem('bbt_recent_setters') || '[]
 let recentJigs = JSON.parse(localStorage.getItem('bbt_recent_jigs') || '[]');
 let recentClients = JSON.parse(localStorage.getItem('bbt_recent_clients') || '[]');
 
+function triggerHaptic(pattern = 18) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch (e) {}
+}
+
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -941,6 +949,7 @@ function cancelPinAction() {
 
 function pressPinKey(digit) {
   if (!/^\d$/.test(digit) || pinBuffer.length >= 6) return;
+  triggerHaptic(16);
   pinBuffer += digit;
   renderPinDots();
   document.getElementById('pinErr').textContent = '';
@@ -951,12 +960,14 @@ function pressPinKey(digit) {
 
 function backspacePin() {
   if (!pinBuffer.length) return;
+  triggerHaptic(14);
   pinBuffer = pinBuffer.slice(0, -1);
   renderPinDots();
   document.getElementById('pinErr').textContent = '';
 }
 
 function clearPinInput() {
+  triggerHaptic(14);
   resetPinField(true);
 }
 
@@ -977,6 +988,7 @@ function handlePinComplete() {
       pinFirstEntry = '';
       pinMode = (pinMode === 'SETUP_2') ? 'SETUP_1' : 'CHANGE_NEW_1';
       resetPinField(false);
+      triggerHaptic([35, 45, 35]);
       setPinPrompt('🔐 PIN 다시 설정 (1/2)', '숫자 6자리를 다시 입력하세요.', '입력한 두 PIN이 일치하지 않습니다.', pinMode === 'CHANGE_NEW_1');
       return;
     }
@@ -993,6 +1005,7 @@ function handlePinComplete() {
       showToast('잠금이 해제되었습니다.');
     } else {
       resetPinField(false);
+      triggerHaptic([35, 45, 35]);
       setPinPrompt('🔒 PIN 잠금', '숫자 6자리를 입력하세요.', 'PIN이 일치하지 않습니다.', false);
     }
     return;
@@ -1006,6 +1019,7 @@ function handlePinComplete() {
       setPinPrompt('🔑 새 PIN 설정 (1/2)', '새로 사용할 숫자 6자리를 입력하세요.', '', true);
     } else {
       resetPinField(false);
+      triggerHaptic([35, 45, 35]);
       setPinPrompt('🔑 PIN 변경', '현재 숫자 6자리 PIN을 입력하세요.', '현재 PIN이 일치하지 않습니다.', true);
     }
     return;
@@ -1016,6 +1030,7 @@ function handlePinComplete() {
       executeResetAllData();
     } else {
       resetPinField(false);
+      triggerHaptic([35, 45, 35]);
       setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 PIN을 입력하세요.', 'PIN이 일치하지 않습니다.', true);
     }
   }
@@ -1497,20 +1512,24 @@ function copyAllLogsTSV() {
 }
 
 function selectBrush(brush, btn) {
+  triggerHaptic(14);
   currentBrush = brush;
   document.querySelectorAll('.brush-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
 }
 
 function toggleEquipStatus(eqId) {
+  triggerHaptic(18);
+  let nextStatus = '';
   if (currentBrush === 'CYCLE') {
     const cur = equipStatus[eqId] || '';
     const nextIdx = (CYCLE_ORDER.indexOf(cur) + 1) % CYCLE_ORDER.length;
-    const next = CYCLE_ORDER[nextIdx];
-    if (next) equipStatus[eqId] = next;
+    nextStatus = CYCLE_ORDER[nextIdx];
+    if (nextStatus) equipStatus[eqId] = nextStatus;
     else delete equipStatus[eqId];
   } else {
-    if (currentBrush) equipStatus[eqId] = currentBrush;
+    nextStatus = currentBrush || '';
+    if (nextStatus) equipStatus[eqId] = nextStatus;
     else delete equipStatus[eqId];
   }
   localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
