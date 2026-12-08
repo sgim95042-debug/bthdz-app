@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BBT 품질관리 도우미</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --st-main: #fde047;
+    --st-main-text: #713f12;
+    --st-down: #3b82f6;
+    --st-down-text: #ffffff;
+    --st-recheck: #4ade80;
+    --st-recheck-text: #064e3b;
+    --st-first: #fed7aa;
+    --st-first-text: #7c2d12;
+    --st-done: #94a3b8;
+    --st-done-text: #ffffff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    padding-bottom: 40px;
+  }
+
+  /* PIN 잠금 화면 */
+  #pinLockScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #0f172a;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .pin-box {
+    width: 100%;
+    max-width: 340px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+  .pin-title { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+  .pin-sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; line-height: 1.45; }
+  .pin-dots {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .pin-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #64748b;
+    background: transparent;
+    transition: all 0.15s;
+  }
+  .pin-dot.filled {
+    background: #38bdf8;
+    border-color: #38bdf8;
+  }
+  .pin-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .pin-key {
+    background: #334155;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 0;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pin-key:active { background: #475569; transform: scale(0.97); }
+  .pin-key.fn { font-size: 12px; background: #1e293b; border: 1px solid #475569; color: #cbd5e1; }
+  .pin-err { color: #f87171; font-size: 12px; font-weight: 700; min-height: 18px; margin-top: 10px; }
+  .pin-cancel-btn {
+    margin-top: 10px;
+    width: 100%;
+    background: transparent;
+    border: 1px solid #475569;
+    color: #cbd5e1;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+  }
+
+  /* 확인 모달 */
+  #confirmModal {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(15, 23, 42, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 320px;
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+  }
+  .modal-title { font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 8px; }
+  .modal-desc { font-size: 12.5px; color: #475569; line-height: 1.5; margin-bottom: 16px; }
+  .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  #appContent.locked { display: none; }
+
+  .top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #1e293b;
+    color: #fff;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    padding: 11px 4px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-btn.active {
+    color: #ffffff;
+    border-bottom-color: #38bdf8;
+    background: rgba(255,255,255,0.06);
+  }
+  .page { display: none; padding: 10px; max-width: 960px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-weight: 800; font-size: 14px; color: #0f172a; }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-success { background: #059669; color: #fff; border-color: #059669; }
+  .btn-danger { background: #ef4444; color: #fff; border-color: #ef4444; }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+  input, select, textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 8px;
+    font-size: 12.5px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.15);
+  }
+
+  /* 설비현황 맵 */
+  .brush-bar {
+    position: sticky;
+    top: 41px;
+    z-index: 90;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+  }
+  .brush-btn {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 4px 7px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    background: #f8fafc;
+    color: #334155;
+  }
+  .brush-btn.selected {
+    outline: 2px solid #0f172a;
+    transform: translateY(-1px);
+  }
+  .room-grid {
+    display: grid;
+    gap: 3px;
+  }
+  .eq-cell {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    border: 1px solid #94a3b8;
+    border-radius: 3px;
+    overflow: hidden;
+    height: 24px;
+    background: #fff;
+    cursor: pointer;
+    user-select: none;
+  }
+  .eq-cell.empty-slot {
+    border: 1px dashed #e2e8f0;
+    background: transparent;
+    cursor: default;
+  }
+  .eq-cell.blocked-slot {
+    background: #e2e8f0;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    letter-spacing: 1px;
+    cursor: default;
+  }
+  .eq-name {
+    background: #f8fafc;
+    border-right: 1px solid #cbd5e1;
+    font-size: 10px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1px;
+    white-space: nowrap;
+  }
+  .eq-stat {
+    font-size: 9.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1px;
+    white-space: nowrap;
+  }
+  .st-본설비 { background: var(--st-main); color: var(--st-main-text); }
+  .st-비가동 { background: var(--st-down); color: var(--st-down-text); }
+  .st-재검 { background: var(--st-recheck); color: var(--st-recheck-text); }
+  .st-초물대기 { background: var(--st-first); color: var(--st-first-text); }
+  .st-마감 { background: var(--st-done); color: var(--st-done-text); }
+
+  /* 업무보고 테이블 */
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .report-table th {
+    background: #f1f5f9;
+    padding: 6px 4px;
+    border-bottom: 1.5px solid #cbd5e1;
+    text-align: left;
+    font-weight: 800;
+    color: #334155;
+  }
+  .report-table td {
+    padding: 6px 4px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .badge-kcc { background: #dbeafe; color: #1e40af; }
+  .badge-dde { background: #fce7f3; color: #9d174d; }
+
+  /* 일지 폼 */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 3px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .chip {
+    background: #e2e8f0;
+    border: none;
+    border-radius: 12px;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+  }
+
+  /* 일지 엑셀 표 뷰 */
+  .excel-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+  }
+  .excel-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .excel-table th {
+    background: #e2e8f0;
+    color: #0f172a;
+    font-weight: 800;
+    border: 1px solid #cbd5e1;
+    padding: 5px 6px;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .excel-table td {
+    border: 1px solid #cbd5e1;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .cell-input {
+    width: 100%;
+    min-width: 66px;
+    border: none;
+    border-radius: 0;
+    padding: 5px 6px;
+    font-size: 11.5px;
+    background: transparent;
+  }
+  .cell-input:focus {
+    background: #eff6ff;
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+
+  /* 인수인계 */
+  .handover-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    color: #0f172a;
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 10000;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- PIN 잠금 및 확인 화면 -->
+<div id="pinLockScreen">
+  <div class="pin-box">
+    <div id="pinTitle" class="pin-title">🔒 PIN 잠금</div>
+    <div id="pinSub" class="pin-sub">4자리 숫자를 입력하세요.</div>
+    <div class="pin-dots">
+      <div class="pin-dot" id="dot0"></div>
+      <div class="pin-dot" id="dot1"></div>
+      <div class="pin-dot" id="dot2"></div>
+      <div class="pin-dot" id="dot3"></div>
+    </div>
+    <div class="pin-keypad">
+      <button type="button" class="pin-key" onclick="pressPinKey('1')">1</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('2')">2</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('3')">3</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('4')">4</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('5')">5</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('6')">6</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('7')">7</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('8')">8</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('9')">9</button>
+      <button type="button" class="pin-key fn" onclick="clearPinInput()">초기화</button>
+      <button type="button" class="pin-key" onclick="pressPinKey('0')">0</button>
+      <button type="button" class="pin-key fn" onclick="backspacePin()">←</button>
+    </div>
+    <div id="pinErr" class="pin-err"></div>
+    <button type="button" id="pinCancelBtn" class="pin-cancel-btn" onclick="cancelPinAction()">취소하고 돌아가기</button>
+  </div>
+</div>
+
+<!-- 커스텀 확인 모달 -->
+<div id="confirmModal">
+  <div class="modal-card">
+    <div id="modalTitle" class="modal-title">확인</div>
+    <div id="modalDesc" class="modal-desc">진행하시겠습니까?</div>
+    <div class="modal-actions">
+      <button type="button" class="btn" style="justify-content:center;" onclick="closeConfirmModal(false)">아니오</button>
+      <button type="button" class="btn btn-danger" style="justify-content:center;" onclick="closeConfirmModal(true)">예</button>
+    </div>
+  </div>
+</div>
+
+<div id="appContent" class="locked">
+  <nav class="top-nav">
+    <button class="nav-btn active" onclick="switchTab('report', this)">📄 업무보고</button>
+    <button class="nav-btn" onclick="switchTab('log', this)">✍️ 일지</button>
+    <button class="nav-btn" onclick="switchTab('equip', this)">🗺️ 설비현황</button>
+    <button class="nav-btn" onclick="switchTab('handover', this)">📋 인수인계</button>
+  </nav>
+
+  <!-- 1. 업무보고 탭 -->
+  <div id="page-report" class="page active">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📄 엑셀 업무보고 붙여넣기</span>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="lockNow()">🔒 잠금</button>
+          <button class="btn btn-sm" onclick="changePin()">🔑 PIN변경</button>
+          <button class="btn btn-danger btn-sm" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
+        </div>
+      </div>
+      <textarea id="reportPasteArea" rows="3" placeholder="엑셀 [업무보고] 시트에서 범위를 복사(Ctrl+C)한 뒤 여기에 그대로 붙여넣으세요. (거래처·모델명·로트번호 자동 추출)"></textarea>
+      <div style="display:flex; gap:6px; margin-top:6px;">
+        <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="parsePastedReport()">📥 붙여넣기 적용</button>
+        <button class="btn btn-danger" onclick="clearReport()">업무보고 비우기</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🔍 로트번호 · 모델명 검색 (<span id="reportCount">0</span>건)</span>
+      </div>
+      <input type="text" id="reportSearchInput" placeholder="로트번호 또는 모델명 검색 (예: B78887, 4HN)" oninput="renderReportList()" style="margin-bottom:8px;">
+      <div style="overflow-x:auto; max-height:58vh;">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th style="width:46px;">고객사</th>
+              <th>모델명</th>
+              <th>로트번호</th>
+              <th style="width:58px; text-align:center;">이동</th>
+            </tr>
+          </thead>
+          <tbody id="reportTableBody">
+            <tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:18px;">위 칸에 엑셀 업무보고 내용을 붙여넣고 [붙여넣기 적용]을 눌러주세요.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 일지 탭 -->
+  <div id="page-log" class="page">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">✍️ 검사 일지 작성</span>
+        <button class="btn btn-sm" onclick="setNowTime()">⏱ 현재시간</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>일자</label>
+          <input type="date" id="logDate">
+        </div>
+        <div class="form-group">
+          <label>확인시간</label>
+          <input type="time" id="logTime">
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Lot No. (입력 시 업무보고에서 모델명 자동 검색)</label>
+          <input type="text" id="logLot" placeholder="로트번호 입력 또는 업무보고에서 선택" oninput="autoFillModelByLot(this.value)">
+        </div>
+        <div class="form-group">
+          <label>Model</label>
+          <input type="text" id="logModel" placeholder="모델명">
+        </div>
+        <div class="form-group">
+          <label>구분 (고객사)</label>
+          <select id="logClient">
+            <option value="KCC">KCC</option>
+            <option value="DDE">DDE (대덕)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>작업호기 (입력 시 ROOM 자동·저장 시 본설비)</label>
+          <input type="text" id="logEquip" placeholder="예: 2-59, 3-1, 1-14, Y5" oninput="autoDetectRoom(this.value)" onchange="autoDetectRoom(this.value)">
+        </div>
+        <div class="form-group">
+          <label>ROOM</label>
+          <select id="logRoom">
+            <option value="1">1룸</option>
+            <option value="2">2룸</option>
+            <option value="3" selected>3룸</option>
+            <option value="4">4룸</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>작업자 (선택 또는 직접 입력)</label>
+          <input type="text" id="logWorker" list="workerList" placeholder="선택 또는 직접 입력">
+          <datalist id="workerList">
+            <option value="검사전"><option value="최영환"><option value="전경훈"><option value="김승윤">
+            <option value="문기범"><option value="박해성"><option value="손기준"><option value="윤성목">
+            <option value="권태훈"><option value="이낙구"><option value="조예슬"><option value="최용웅">
+            <option value="김준기"><option value="임지수"><option value="오우석"><option value="우진영">
+            <option value="이동영"><option value="양정은"><option value="허정숙"><option value="구현호">
+            <option value="김상복"><option value="최진석"><option value="나성진"><option value="김찬솔">
+            <option value="나용희"><option value="이성훈"><option value="김승환">
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>자주검사 (회수)</label>
+          <select id="logFreq">
+            <option value="초물">초물</option>
+            <option value="검사전">검사전</option>
+            <option value="1회">1회</option>
+            <option value="2회">2회</option>
+            <option value="3회">3회</option>
+            <option value="4회">4회</option>
+            <option value="5회">5회</option>
+            <option value="6회">6회</option>
+            <option value="7회">7회</option>
+            <option value="8회">8회</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>설비로딩수</label>
+          <input type="text" id="logLoad" placeholder="예: 1 / 4">
+        </div>
+        <div class="form-group">
+          <label>지그업체 (선택 또는 직접 입력)</label>
+          <input type="text" id="logJig" list="jigList" placeholder="선택 또는 직접 입력">
+          <datalist id="jigList">
+            <option value="리노정밀">
+            <option value="뉴씨텍">
+            <option value="리드코리아">
+            <option value="씨앤비">
+          </datalist>
+          <div id="recentJigs" class="chip-row"></div>
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>셋팅자 (직접 입력)</label>
+          <input type="text" id="logSetter" placeholder="셋팅자 이름 직접 입력">
+          <div id="recentSetters" class="chip-row"></div>
+        </div>
+        <div class="form-group">
+          <label>확인자</label>
+          <input type="text" id="logChecker" value="김소연">
+        </div>
+        <div class="form-group">
+          <label>근무조</label>
+          <select id="logShift">
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:10px; padding:9px; font-size:13px;" onclick="saveLogEntry()">💾 일지 저장 (+ 설비 본설비 자동반영)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📑 작성된 일지 표 (<span id="logCount">0</span>건)</span>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-success btn-sm" onclick="copyAllLogsTSV()">📊 전체 일지 엑셀 복사</button>
+          <button class="btn btn-danger btn-sm" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
+        </div>
+      </div>
+      <div style="font-size:11px; color:#64748b; margin-bottom:6px;">
+        * 엑셀 <b>일지</b> 시트와 동일한 열 순서입니다. 셀을 직접 눌러 수정할 수 있으며, [전체 일지 엑셀 복사] 후 엑셀에 그대로 붙여넣기(Ctrl+V) 하세요.
+      </div>
+      <div class="excel-table-wrap">
+        <table class="excel-table">
+          <thead>
+            <tr>
+              <th>일자</th>
+              <th>구분</th>
+              <th>Model</th>
+              <th>LotNo.</th>
+              <th>확인자</th>
+              <th>근무조</th>
+              <th>작업자</th>
+              <th>확인시간</th>
+              <th>ROOM</th>
+              <th>작업호기</th>
+              <th>설비로딩수</th>
+              <th>자주검사</th>
+              <th>셋팅자</th>
+              <th>지그업체</th>
+              <th>삭제</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody">
+            <tr><td colspan="15" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 설비현황 탭 -->
+  <div id="page-equip" class="page">
+    <div class="brush-bar">
+      <button class="brush-btn selected" data-brush="CYCLE" onclick="selectBrush('CYCLE', this)">🔄 순환</button>
+      <button class="brush-btn st-본설비" data-brush="본설비" onclick="selectBrush('본설비', this)">본설비</button>
+      <button class="brush-btn st-비가동" data-brush="비가동" onclick="selectBrush('비가동', this)">비가동</button>
+      <button class="brush-btn st-재검" data-brush="재검" onclick="selectBrush('재검', this)">재검</button>
+      <button class="brush-btn st-초물대기" data-brush="초물대기" onclick="selectBrush('초물대기', this)">초물대기</button>
+      <button class="brush-btn st-마감" data-brush="마감" onclick="selectBrush('마감', this)">마감</button>
+      <button class="brush-btn" data-brush="" onclick="selectBrush('', this)">⬜ 빈칸(못봄)</button>
+      <button class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">3룸 (3-1~3-9 / 2-38~2-49 / 2-58~2-69)</span>
+        <span style="font-size:11px; color:#64748b;">빈칸 = 인수인계 못봄</span>
+      </div>
+      <div id="grid-room3" class="room-grid" style="grid-template-columns: repeat(5, 1fr);"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">2룸 (2-1~2-37, 2-56)</span>
+      </div>
+      <div id="grid-room2" class="room-grid" style="grid-template-columns: repeat(5, 1fr);"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">1룸 (1-3~1-22)</span>
+      </div>
+      <div id="grid-room1" class="room-grid" style="grid-template-columns: repeat(3, 1fr);"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">4룸 (Y1~Y14)</span>
+      </div>
+      <div id="grid-room4" class="room-grid" style="grid-template-columns: repeat(3, 1fr);"></div>
+    </div>
+  </div>
+
+  <!-- 4. 인수인계 탭 -->
+  <div id="page-handover" class="page">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 룸별 인수인계 (비가동 · 못봄 자동정리)</span>
+        <button class="btn btn-primary btn-sm" onclick="copyAllHandover()">📋 전체 룸 복사</button>
+      </div>
+      <div style="font-size:11.5px; color:#475569;">
+        설비현황에서 <b>비가동</b>으로 체크된 호기와 <b>아무 체크도 안 된 빈칸(못봄)</b> 호기만 설비번호순으로 자동 정리됩니다.
+      </div>
+    </div>
+
+    <div id="handoverContainer"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// --- 커스텀 확인 모달 ---
+let confirmCallback = null;
+
+function openConfirmModal(title, desc, onYes) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalDesc').textContent = desc;
+  confirmCallback = onYes;
+  document.getElementById('confirmModal').style.display = 'flex';
+}
+
+function closeConfirmModal(result) {
+  document.getElementById('confirmModal').style.display = 'none';
+  if (result && typeof confirmCallback === 'function') {
+    const fn = confirmCallback;
+    confirmCallback = null;
+    fn();
+  } else {
+    confirmCallback = null;
+  }
+}
+
+// --- PIN 잠금 및 인증 로직 (SHA-256 해시 저장) ---
+const PIN_HASH_KEY = 'bbt_pin_hash_v1';
+let pinInput = '';
+let pinMode = 'UNLOCK'; // 'UNLOCK' | 'SETUP_1' | 'SETUP_2' | 'CHANGE_OLD' | 'VERIFY_RESET_ALL'
+let tempNewPin = '';
+
+async function sha256Hex(text) {
+  const buf = new TextEncoder().encode(text);
+  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('dot' + i);
+    if (i < pinInput.length) dot.classList.add('filled');
+    else dot.classList.remove('filled');
+  }
+}
+
+function setPinPrompt(title, sub, err = '', showCancel = false) {
+  document.getElementById('pinTitle').textContent = title;
+  document.getElementById('pinSub').textContent = sub;
+  document.getElementById('pinErr').textContent = err;
+  document.getElementById('pinCancelBtn').style.display = showCancel ? 'block' : 'none';
+}
+
+function initPinGate() {
+  const savedHash = localStorage.getItem(PIN_HASH_KEY);
+  pinInput = '';
+  updatePinDots();
+  if (!savedHash) {
+    pinMode = 'SETUP_1';
+    setPinPrompt('🔑 PIN 처음 설정', '사용할 4자리 숫자 PIN을 입력하세요.', '', false);
+  } else {
+    pinMode = 'UNLOCK';
+    setPinPrompt('🔒 PIN 잠금', '4자리 숫자 PIN을 입력하세요.', '', false);
+  }
+  document.getElementById('pinLockScreen').style.display = 'flex';
+  document.getElementById('appContent').classList.add('locked');
+}
+
+function unlockApp() {
+  pinInput = '';
+  updatePinDots();
+  document.getElementById('pinErr').textContent = '';
+  document.getElementById('pinLockScreen').style.display = 'none';
+  document.getElementById('appContent').classList.remove('locked');
+}
+
+function lockNow() {
+  pinMode = 'UNLOCK';
+  pinInput = '';
+  updatePinDots();
+  setPinPrompt('🔒 화면 잠금', '4자리 숫자 PIN을 입력하세요.', '', false);
+  document.getElementById('pinLockScreen').style.display = 'flex';
+  document.getElementById('appContent').classList.add('locked');
+}
+
+function changePin() {
+  pinMode = 'CHANGE_OLD';
+  pinInput = '';
+  updatePinDots();
+  setPinPrompt('🔑 PIN 변경', '현재 사용 중인 4자리 PIN을 먼저 입력하세요.', '', true);
+  document.getElementById('pinLockScreen').style.display = 'flex';
+  document.getElementById('appContent').classList.add('locked');
+}
+
+function requestResetAllData() {
+  openConfirmModal(
+    '🗑️ 일지 · 설비 전체 초기화',
+    '작성된 일지와 설비현황 체크 내역을 모두 초기화하시겠습니까?',
+    () => {
+      pinMode = 'VERIFY_RESET_ALL';
+      pinInput = '';
+      updatePinDots();
+      setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 4자리 PIN을 입력하세요.', '', true);
+      document.getElementById('pinLockScreen').style.display = 'flex';
+      document.getElementById('appContent').classList.add('locked');
+    }
+  );
+}
+
+function executeResetAllData() {
+  logEntries = [];
+  equipStatus = {};
+  localStorage.removeItem('bbt_log_entries');
+  localStorage.removeItem('bbt_equip_status');
+  renderLogs();
+  renderAllEquipGrids();
+  renderHandover();
+  unlockApp();
+  showToast('일지와 설비현황이 모두 초기화되었습니다.');
+}
+
+function cancelPinAction() {
+  if (pinMode === 'CHANGE_OLD' || pinMode === 'VERIFY_RESET_ALL') {
+    unlockApp();
+  }
+}
+
+function clearPinInput() {
+  pinInput = '';
+  updatePinDots();
+  document.getElementById('pinErr').textContent = '';
+}
+
+function backspacePin() {
+  pinInput = pinInput.slice(0, -1);
+  updatePinDots();
+}
+
+async function pressPinKey(digit) {
+  if (pinInput.length >= 4) return;
+  pinInput += digit;
+  updatePinDots();
+  document.getElementById('pinErr').textContent = '';
+
+  if (pinInput.length < 4) return;
+  const entered = pinInput;
+  pinInput = '';
+  updatePinDots();
+
+  if (pinMode === 'SETUP_1') {
+    tempNewPin = entered;
+    pinMode = 'SETUP_2';
+    setPinPrompt('🔑 PIN 확인', '방금 입력한 4자리 PIN을 한 번 더 입력하세요.', '', false);
+    return;
+  }
+
+  if (pinMode === 'SETUP_2') {
+    if (entered !== tempNewPin) {
+      tempNewPin = '';
+      pinMode = 'SETUP_1';
+      setPinPrompt('🔑 PIN 처음 설정', '서로 다르게 입력되었습니다. 4자리 PIN을 다시 입력하세요.', 'PIN이 일치하지 않습니다.', false);
+      return;
+    }
+    const h = await sha256Hex(entered);
+    localStorage.setItem(PIN_HASH_KEY, h);
+    tempNewPin = '';
+    showToast('PIN이 설정되었습니다.');
+    unlockApp();
+    return;
+  }
+
+  const savedHash = localStorage.getItem(PIN_HASH_KEY);
+  const enteredHash = await sha256Hex(entered);
+
+  if (pinMode === 'UNLOCK') {
+    if (enteredHash === savedHash) {
+      unlockApp();
+    } else {
+      setPinPrompt('🔒 PIN 잠금', '4자리 숫자 PIN을 입력하세요.', 'PIN 번호가 틀렸습니다.', false);
+    }
+    return;
+  }
+
+  if (pinMode === 'CHANGE_OLD') {
+    if (enteredHash === savedHash) {
+      pinMode = 'SETUP_1';
+      setPinPrompt('🔑 새 PIN 입력', '새로 사용할 4자리 숫자 PIN을 입력하세요.', '', false);
+    } else {
+      setPinPrompt('🔑 PIN 변경', '현재 사용 중인 4자리 PIN을 먼저 입력하세요.', '현재 PIN이 틀렸습니다.', true);
+    }
+    return;
+  }
+
+  if (pinMode === 'VERIFY_RESET_ALL') {
+    if (enteredHash === savedHash) {
+      executeResetAllData();
+    } else {
+      setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 4자리 PIN을 입력하세요.', 'PIN 번호가 틀렸습니다.', true);
+    }
+  }
+}
+
+// --- 기존 앱 데이터 및 로직 ---
+const ROOM_LAYOUTS = {
+  '3룸': {
+    cols: 5,
+    rows: [
+      [null,   null,   null,   '2-47', '2-38'],
+      [null,   null,   null,   null,   '2-39'],
+      [null,   null,   null,   '2-48', '2-40'],
+      ['3-1',  '2-64', '2-59', null,   '2-41'],
+      ['3-2',  '2-65', '2-60', '2-49', '2-42'],
+      ['3-3',  '2-66', '2-61', null,   '2-43'],
+      ['3-4',  '2-67', '2-62', null,   null],
+      ['3-5',  '2-68', '2-63', null,   null],
+      ['3-6',  '2-58', '2-69', null,   null],
+      [null,   '3-7',  null,   '3-9',  null],
+      [null,   '3-8',  null,   null,   null]
+    ]
+  },
+  '2룸': {
+    cols: 5,
+    rows: [
+      ['2-30', '2-25', '2-17', '2-9',  '2-1'],
+      ['2-31', '2-26', '2-18', '2-10', '2-2'],
+      ['2-32', '2-27', '2-19', '2-11', '2-3'],
+      ['2-33', '2-28', '2-20', '2-12', '2-4'],
+      ['2-34', null,   '2-21', '2-13', '2-5'],
+      ['2-35', null,   '2-22', '2-14', '2-6'],
+      ['2-36', null,   '2-23', '2-15', '2-7'],
+      ['2-37', null,   '2-24', '2-16', '2-8'],
+      ['2-56', '2-29', null,   null,   null]
+    ]
+  },
+  '1룸': {
+    cols: 3,
+    rows: [
+      ['BLOCKED', null,   null],
+      ['1-19',    '1-11', '1-3'],
+      ['1-20',    '1-12', '1-4'],
+      ['1-21',    '1-13', '1-5'],
+      ['1-22',    '1-14', '1-6'],
+      [null,      '1-15', '1-7'],
+      [null,      '1-16', '1-8']
+    ]
+  },
+  '4룸': {
+    cols: 3,
+    rows: [
+      ['Y14', 'Y10', 'Y5'],
+      [null,  'Y9',  'Y4'],
+      ['Y13', 'Y8',  'Y3'],
+      ['Y12', 'Y7',  'Y2'],
+      ['Y11', 'Y6',  'Y1']
+    ]
+  }
+};
+
+const CYCLE_ORDER = ['', '본설비', '비가동', '재검', '초물대기', '마감'];
+let currentBrush = 'CYCLE';
+let equipStatus = JSON.parse(localStorage.getItem('bbt_equip_status') || '{}');
+let reportData = JSON.parse(localStorage.getItem('bbt_report_data') || '[]');
+let logEntries = JSON.parse(localStorage.getItem('bbt_log_entries') || '[]');
+let recentSetters = JSON.parse(localStorage.getItem('bbt_recent_setters') || '[]');
+let recentJigs = JSON.parse(localStorage.getItem('bbt_recent_jigs') || '[]');
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 1800);
+}
+
+function copyText(text, msg = '클립보드에 복사되었습니다.') {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+  } else {
+    fallbackCopy(text, msg);
+  }
+}
+
+function fallbackCopy(text, msg) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  showToast(msg);
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (tab === 'equip') renderAllEquipGrids();
+  if (tab === 'handover') renderHandover();
+  if (tab === 'log') renderLogs();
+}
+
+function parsePastedReport() {
+  const raw = document.getElementById('reportPasteArea').value;
+  if (!raw.trim()) {
+    showToast('붙여넣은 내용이 없습니다.');
+    return;
+  }
+  const lines = raw.split(/?
+/);
+  const rows = lines.map(line => line.split('	').map(c => c.trim()));
+
+  let clientCol = -1, modelCol = -1, lotCol = -1, startRow = 0;
+  for (let i = 0; i < Math.min(rows.length, 5); i++) {
+    const r = rows[i];
+    const cIdx = r.findIndex(v => v.includes('거래처') || v.includes('고객사'));
+    const mIdx = r.findIndex(v => v.includes('모델'));
+    const lIdx = r.findIndex(v => v.includes('로트') || v.toLowerCase().includes('lot'));
+    if (mIdx !== -1 || lIdx !== -1) {
+      clientCol = cIdx;
+      modelCol = mIdx;
+      lotCol = lIdx;
+      startRow = i + 1;
+      break;
+    }
+  }
+
+  const parsed = [];
+  let lastClient = '';
+  let lastModel = '';
+
+  for (let i = startRow; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.every(v => !v)) continue;
+    if (r.length === 1 && /^[1-4]룸$/.test(r[0])) {
+      lastClient = '';
+      lastModel = '';
+      continue;
+    }
+
+    let client = '', model = '', lot = '';
+
+    if (modelCol !== -1 && lotCol !== -1) {
+      client = clientCol !== -1 ? (r[clientCol] || '') : '';
+      model = r[modelCol] || '';
+      lot = r[lotCol] || '';
+    } else {
+      let cFound = '', mFound = '', lFound = '';
+      for (let j = 0; j < r.length; j++) {
+        const val = r[j];
+        if (!val) continue;
+        if (/^[1-4Y]-?\d+(\s+\d+\(\d+\))?$/i.test(val)) continue;
+        if (/^\d{4}-\d{2}-\d{2}/.test(val) || /^\d{1,2}:\d{2}/.test(val)) continue;
+        if (/^\d+$/.test(val.replace(/,/g, ''))) continue;
+
+        if (/^(KCC|DDE|대덕|대덕전자)$/i.test(val)) {
+          cFound = val.includes('대덕') ? 'DDE' : val.toUpperCase();
+        } else if (/^[A-Z]\d{5}-\d{2}/i.test(val) || /^\d{8,}[A-Z]?$/i.test(val) || val.includes('-0000-')) {
+          lFound = val;
+        } else if (!mFound && /^[A-Z0-9]{2,4}-[A-Z0-9]{3,}|^[A-Z0-9]{7,}$/i.test(val)) {
+          mFound = val;
+        }
+      }
+      client = cFound;
+      model = mFound;
+      lot = lFound;
+    }
+
+    if (client) lastClient = client.includes('대덕') ? 'DDE' : (client.toUpperCase() === 'KCC' ? 'KCC' : client);
+    if (model) lastModel = model;
+
+    if (lot) {
+      const cleanLot = lot.split('/')[0].trim();
+      const autoClient = lastClient || (cleanLot.toUpperCase().endsWith('S') ? 'DDE' : 'KCC');
+      parsed.push({
+        client: autoClient,
+        model: lastModel,
+        lot: cleanLot
+      });
+    }
+  }
+
+  if (parsed.length === 0) {
+    showToast('추출된 로트 데이터가 없습니다. 열 구성을 확인해주세요.');
+    return;
+  }
+
+  reportData = parsed;
+  localStorage.setItem('bbt_report_data', JSON.stringify(reportData));
+  renderReportList();
+  showToast(`${parsed.length}건의 업무보고 데이터를 적용했습니다.`);
+}
+
+function clearReport() {
+  reportData = [];
+  document.getElementById('reportPasteArea').value = '';
+  localStorage.removeItem('bbt_report_data');
+  renderReportList();
+  showToast('업무보고 데이터가 초기화되었습니다.');
+}
+
+function renderReportList() {
+  const q = (document.getElementById('reportSearchInput').value || '').trim().toUpperCase();
+  const filtered = reportData.filter(item =>
+    !q || item.lot.toUpperCase().includes(q) || item.model.toUpperCase().includes(q) || item.client.toUpperCase().includes(q)
+  );
+  document.getElementById('reportCount').textContent = filtered.length;
+  const tbody = document.getElementById('reportTableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:18px;">표시할 데이터가 없습니다.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.slice(0, 300).map((item) => `
+    <tr>
+      <td><span class="badge ${item.client === 'DDE' ? 'badge-dde' : 'badge-kcc'}">${item.client}</span></td>
+      <td style="font-weight:700;">${escapeHtml(item.model)}</td>
+      <td style="font-family:monospace; font-size:11.5px;">${escapeHtml(item.lot)}</td>
+      <td style="text-align:center;">
+        <button class="btn btn-primary btn-sm" onclick="moveToLog('${escapeJs(item.client)}','${escapeJs(item.model)}','${escapeJs(item.lot)}')">일지→</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function moveToLog(client, model, lot) {
+  document.getElementById('logClient').value = client === 'DDE' ? 'DDE' : 'KCC';
+  document.getElementById('logModel').value = model;
+  document.getElementById('logLot').value = lot;
+  setNowTime();
+  const logTabBtn = document.querySelectorAll('.nav-btn')[1];
+  switchTab('log', logTabBtn);
+  showToast('일지 입력칸으로 옮겼습니다.');
+}
+
+function setNowTime() {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  if (!document.getElementById('logDate').value) {
+    document.getElementById('logDate').value = `${yyyy}-${mm}-${dd}`;
+  }
+  document.getElementById('logTime').value = `${hh}:${min}`;
+}
+
+function autoFillModelByLot(val) {
+  const q = val.trim().toUpperCase();
+  if (!q) return;
+  if (q.endsWith('S')) {
+    document.getElementById('logClient').value = 'DDE';
+  } else if (q.startsWith('B')) {
+    document.getElementById('logClient').value = 'KCC';
+  }
+  const found = reportData.find(item => item.lot.toUpperCase() === q) ||
+                reportData.find(item => item.lot.toUpperCase().includes(q) && q.length >= 5);
+  if (found) {
+    document.getElementById('logModel').value = found.model;
+    document.getElementById('logClient').value = found.client === 'DDE' ? 'DDE' : 'KCC';
+  }
+}
+
+function autoDetectRoom(eq) {
+  const v = eq.trim().toUpperCase();
+  if (!v) return;
+  for (const [roomName, layout] of Object.entries(ROOM_LAYOUTS)) {
+    for (const row of layout.rows) {
+      if (row.includes(v)) {
+        document.getElementById('logRoom').value = roomName.replace('룸', '');
+        return;
+      }
+    }
+  }
+  if (v.startsWith('1-')) document.getElementById('logRoom').value = '1';
+  else if (v.startsWith('Y')) document.getElementById('logRoom').value = '4';
+  else if (v.startsWith('3-')) document.getElementById('logRoom').value = '3';
+}
+
+function saveLogEntry() {
+  const dateVal = document.getElementById('logDate').value;
+  const client = document.getElementById('logClient').value;
+  const model = document.getElementById('logModel').value.trim();
+  const lot = document.getElementById('logLot').value.trim();
+  const checker = document.getElementById('logChecker').value.trim();
+  const shift = document.getElementById('logShift').value;
+  const worker = document.getElementById('logWorker').value.trim();
+  const timeVal = document.getElementById('logTime').value;
+  const room = document.getElementById('logRoom').value;
+  const equip = document.getElementById('logEquip').value.trim().toUpperCase();
+  const loadCnt = document.getElementById('logLoad').value.trim();
+  const freq = document.getElementById('logFreq').value;
+  const setter = document.getElementById('logSetter').value.trim();
+  const jig = document.getElementById('logJig').value.trim();
+
+  if (!lot && !model && !equip) {
+    showToast('로트번호, 모델명 또는 작업호기를 입력해주세요.');
+    return;
+  }
+
+  logEntries.unshift({
+    id: Date.now(),
+    date: dateVal,
+    client,
+    model,
+    lot,
+    checker,
+    shift,
+    worker,
+    time: timeVal,
+    room,
+    equip,
+    loadCnt,
+    freq,
+    setter,
+    jig
+  });
+  localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
+
+  if (setter) {
+    recentSetters = [setter, ...recentSetters.filter(s => s !== setter)].slice(0, 8);
+    localStorage.setItem('bbt_recent_setters', JSON.stringify(recentSetters));
+    renderRecentSetters();
+  }
+  if (jig) {
+    recentJigs = [jig, ...recentJigs.filter(j => j !== jig)].slice(0, 6);
+    localStorage.setItem('bbt_recent_jigs', JSON.stringify(recentJigs));
+    renderRecentJigs();
+  }
+
+  if (equip) {
+    equipStatus[equip] = '본설비';
+    localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
+  }
+
+  document.getElementById('logLot').value = '';
+  document.getElementById('logModel').value = '';
+  document.getElementById('logEquip').value = '';
+  document.getElementById('logLoad').value = '';
+
+  renderLogs();
+  showToast(equip ? `일지 저장 완료! (${equip} → 본설비 자동반영)` : '일지가 저장되었습니다.');
+}
+
+function renderRecentSetters() {
+  const el = document.getElementById('recentSetters');
+  el.innerHTML = recentSetters.map(name =>
+    `<button type="button" class="chip" onclick="document.getElementById('logSetter').value='${escapeJs(name)}'">${escapeHtml(name)}</button>`
+  ).join('');
+}
+
+function renderRecentJigs() {
+  const el = document.getElementById('recentJigs');
+  el.innerHTML = recentJigs.map(name =>
+    `<button type="button" class="chip" onclick="document.getElementById('logJig').value='${escapeJs(name)}'">${escapeHtml(name)}</button>`
+  ).join('');
+}
+
+function updateLogCell(id, field, value) {
+  const target = logEntries.find(x => x.id === id);
+  if (!target) return;
+  target[field] = value;
+  if (field === 'equip' && value.trim()) {
+    const eqUp = value.trim().toUpperCase();
+    target.equip = eqUp;
+    for (const [roomName, layout] of Object.entries(ROOM_LAYOUTS)) {
+      for (const row of layout.rows) {
+        if (row.includes(eqUp)) {
+          target.room = roomName.replace('룸', '');
+          break;
+        }
+      }
+    }
+  }
+  localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
+}
+
+function renderLogs() {
+  document.getElementById('logCount').textContent = logEntries.length;
+  const tbody = document.getElementById('logTableBody');
+  if (logEntries.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>';
+    return;
+  }
+  const ordered = [...logEntries].reverse();
+  tbody.innerHTML = ordered.map(item => `
+    <tr>
+      <td><input class="cell-input" style="width:94px;" value="${escapeHtml(item.date)}" onchange="updateLogCell(${item.id},'date',this.value)"></td>
+      <td><input class="cell-input" style="width:54px; text-align:center;" value="${escapeHtml(item.client)}" onchange="updateLogCell(${item.id},'client',this.value)"></td>
+      <td><input class="cell-input" style="width:110px;" value="${escapeHtml(item.model)}" onchange="updateLogCell(${item.id},'model',this.value)"></td>
+      <td><input class="cell-input" style="width:130px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateLogCell(${item.id},'lot',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.checker)}" onchange="updateLogCell(${item.id},'checker',this.value)"></td>
+      <td><input class="cell-input" style="width:46px; text-align:center;" value="${escapeHtml(item.shift)}" onchange="updateLogCell(${item.id},'shift',this.value)"></td>
+      <td><input class="cell-input" style="width:70px; text-align:center;" value="${escapeHtml(item.worker)}" onchange="updateLogCell(${item.id},'worker',this.value)"></td>
+      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(item.time)}" onchange="updateLogCell(${item.id},'time',this.value)"></td>
+      <td><input class="cell-input" style="width:48px; text-align:center;" value="${escapeHtml(item.room)}" onchange="updateLogCell(${item.id},'room',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center; font-weight:700;" value="${escapeHtml(item.equip)}" onchange="updateLogCell(${item.id},'equip',this.value); renderLogs();"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.loadCnt)}" onchange="updateLogCell(${item.id},'loadCnt',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.freq)}" onchange="updateLogCell(${item.id},'freq',this.value)"></td>
+      <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.setter)}" onchange="updateLogCell(${item.id},'setter',this.value)"></td>
+      <td><input class="cell-input" style="width:82px; text-align:center;" value="${escapeHtml(item.jig)}" onchange="updateLogCell(${item.id},'jig',this.value)"></td>
+      <td style="text-align:center; padding:0 4px;"><button class="btn btn-sm" style="color:#ef4444; border-color:#fecaca;" onclick="deleteLog(${item.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function deleteLog(id) {
+  logEntries = logEntries.filter(x => x.id !== id);
+  localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
+  renderLogs();
+}
+
+function copyAllLogsTSV() {
+  if (logEntries.length === 0) {
+    showToast('복사할 일지가 없습니다.');
+    return;
+  }
+  const ordered = [...logEntries].reverse();
+  const lines = ordered.map(r => [
+    r.date || '',
+    r.client || '',
+    r.model || '',
+    r.lot || '',
+    r.checker || '',
+    r.shift || '',
+    r.worker || '',
+    r.time || '',
+    r.room || '',
+    r.equip || '',
+    r.loadCnt || '',
+    r.freq || '',
+    r.setter || '',
+    r.jig || ''
+  ].join('	'));
+
+  copyText(lines.join('
+'), `전체 일지 ${ordered.length}건이 복사되었습니다! 엑셀 A열에 붙여넣으세요.`);
+}
+
+function selectBrush(brush, btn) {
+  currentBrush = brush;
+  document.querySelectorAll('.brush-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function toggleEquipStatus(eqId) {
+  if (currentBrush === 'CYCLE') {
+    const cur = equipStatus[eqId] || '';
+    const nextIdx = (CYCLE_ORDER.indexOf(cur) + 1) % CYCLE_ORDER.length;
+    const next = CYCLE_ORDER[nextIdx];
+    if (next) equipStatus[eqId] = next;
+    else delete equipStatus[eqId];
+  } else {
+    if (currentBrush) equipStatus[eqId] = currentBrush;
+    else delete equipStatus[eqId];
+  }
+  localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
+  renderAllEquipGrids();
+}
+
+function renderRoomGrid(roomName, containerId) {
+  const layout = ROOM_LAYOUTS[roomName];
+  const container = document.getElementById(containerId);
+  let html = '';
+  for (const row of layout.rows) {
+    for (const cell of row) {
+      if (cell === null) {
+        html += `<div class="eq-cell empty-slot"></div>`;
+      } else if (cell === 'BLOCKED') {
+        html += `<div class="eq-cell blocked-slot" style="grid-column: span 3;">XXXXXXXXXX</div>`;
+      } else {
+        const st = equipStatus[cell] || '';
+        const stClass = st ? `st-${st}` : '';
+        html += `
+          <div class="eq-cell" onclick="toggleEquipStatus('${cell}')">
+            <div class="eq-name">${cell}</div>
+            <div class="eq-stat ${stClass}">${st}</div>
+          </div>
+        `;
+      }
+    }
+  }
+  container.innerHTML = html;
+}
+
+function renderAllEquipGrids() {
+  renderRoomGrid('3룸', 'grid-room3');
+  renderRoomGrid('2룸', 'grid-room2');
+  renderRoomGrid('1룸', 'grid-room1');
+  renderRoomGrid('4룸', 'grid-room4');
+}
+
+function naturalEquipSort(a, b) {
+  const parse = (s) => {
+    const m = s.match(/^([A-Za-z]*)(\d+)(?:-(\d+))?$/);
+    if (!m) return [999, 999, s];
+    if (m[1]) return [100, parseInt(m[2], 10), s];
+    return [parseInt(m[2], 10), parseInt(m[3] || '0', 10), s];
+  };
+  const pa = parse(a), pb = parse(b);
+  if (pa[0] !== pb[0]) return pa[0] - pb[0];
+  if (pa[1] !== pb[1]) return pa[1] - pb[1];
+  return pa[2].localeCompare(pb[2]);
+}
+
+function getRoomHandoverText(roomName) {
+  const layout = ROOM_LAYOUTS[roomName];
+  const eqList = [];
+  for (const row of layout.rows) {
+    for (const cell of row) {
+      if (cell && cell !== 'BLOCKED') eqList.push(cell);
+    }
+  }
+  eqList.sort(naturalEquipSort);
+
+  const downList = [];
+  const unseenList = [];
+
+  for (const eq of eqList) {
+    const st = equipStatus[eq] || '';
+    if (st === '비가동') {
+      downList.push('#' + eq);
+    } else if (!st) {
+      unseenList.push('#' + eq);
+    }
+  }
+
+  return `${roomName}>
+비가동 : ${downList.length ? downList.join(' ') : '없음'}
+못봄 : ${unseenList.length ? unseenList.join(' ') : '없음'}`;
+}
+
+function renderHandover() {
+  const rooms = ['3룸', '2룸', '1룸', '4룸'];
+  const container = document.getElementById('handoverContainer');
+  container.innerHTML = rooms.map(r => {
+    const txt = getRoomHandoverText(r);
+    return `
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">${r}</span>
+          <button class="btn btn-primary btn-sm" onclick="copyRoomHandover('${r}')">📋 ${r} 복사</button>
+        </div>
+        <div class="handover-box">${escapeHtml(txt)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function copyRoomHandover(roomName) {
+  copyText(getRoomHandoverText(roomName), `${roomName} 인수인계가 복사되었습니다.`);
+}
+
+function copyAllHandover() {
+  const rooms = ['3룸', '2룸', '1룸', '4룸'];
+  const fullText = rooms.map(r => getRoomHandoverText(r)).join('
+
+');
+  copyText(fullText, '전체 룸 인수인계가 복사되었습니다.');
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escapeJs(str) {
+  return String(str || '').replace(/\/g, '\\').replace(/'/g, "\'");
+}
+
+setNowTime();
+renderReportList();
+renderRecentSetters();
+renderRecentJigs();
+renderLogs();
+renderAllEquipGrids();
+initPinGate();
+</script>
+</body>
+</html>
