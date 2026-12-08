@@ -1041,9 +1041,10 @@ function parsePastedReport() {
     showToast('붙여넣은 내용이 없습니다.');
     return;
   }
-  const lines = raw.split(/?
+  const lines = raw.split(/
+?
 /);
-  const rows = lines.map(line => line.split('	').map(c => c.trim()));
+  const rows = lines.map(line => line.split('\t').map(c => c.trim()));
 
   let clientCol = -1, modelCol = -1, lotCol = -1, startRow = 0;
   for (let i = 0; i < Math.min(rows.length, 5); i++) {
@@ -1366,10 +1367,9 @@ function copyAllLogsTSV() {
     r.freq || '',
     r.setter || '',
     r.jig || ''
-  ].join('	'));
+  ].join('\t'));
 
-  copyText(lines.join('
-'), `전체 일지 ${ordered.length}건이 복사되었습니다! 엑셀 A열에 붙여넣으세요.`);
+  copyText(lines.join('\n'), `전체 일지 ${ordered.length}건이 복사되었습니다! 엑셀 A열에 붙여넣으세요.`);
 }
 
 function selectBrush(brush, btn) {
@@ -1488,9 +1488,7 @@ function copyRoomHandover(roomName) {
 
 function copyAllHandover() {
   const rooms = ['3룸', '2룸', '1룸', '4룸'];
-  const fullText = rooms.map(r => getRoomHandoverText(r)).join('
-
-');
+  const fullText = rooms.map(r => getRoomHandoverText(r)).join('\n\n');
   copyText(fullText, '전체 룸 인수인계가 복사되었습니다.');
 }
 
@@ -1498,7 +1496,7 @@ function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 function escapeJs(str) {
-  return String(str || '').replace(/\/g, '\\').replace(/'/g, "\'");
+  return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\'");
 }
 
 setNowTime();
