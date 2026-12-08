@@ -1041,9 +1041,7 @@ function parsePastedReport() {
     showToast('붙여넣은 내용이 없습니다.');
     return;
   }
-  const lines = raw.split(/
-?
-/);
+  const lines = raw.split(/\r?\n/);
   const rows = lines.map(line => line.split('\t').map(c => c.trim()));
 
   let clientCol = -1, modelCol = -1, lotCol = -1, startRow = 0;
@@ -1496,7 +1494,7 @@ function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 function escapeJs(str) {
-  return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\'");
+  return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
 setNowTime();
