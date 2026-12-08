@@ -333,6 +333,7 @@
   }
   .badge-kcc { background: #dbeafe; color: #1e40af; }
   .badge-dde { background: #fce7f3; color: #9d174d; }
+  .badge-hs { background: #fef3c7; color: #92400e; }
 
   /* 일지 폼 */
   .form-grid {
@@ -553,6 +554,7 @@
           <select id="logClient">
             <option value="KCC">KCC</option>
             <option value="DDE">DDE (대덕)</option>
+            <option value="해성">해성</option>
           </select>
         </div>
         <div class="form-group">
@@ -603,12 +605,12 @@
         <div class="form-group">
           <label>지그업체 (선택 또는 직접 입력)</label>
           <input type="text" id="logJig" list="jigList" placeholder="선택 또는 직접 입력">
-          <datalist id="jigList">
-            <option value="리노정밀">
-            <option value="뉴씨텍">
-            <option value="리드코리아">
-            <option value="씨앤비">
-          </datalist>
+          <div id="jigQuickChips" class="chip-row">
+            <button type="button" class="chip" onclick="selectJigValue('리노정밀')">리노정밀</button>
+            <button type="button" class="chip" onclick="selectJigValue('뉴씨텍')">뉴씨텍</button>
+            <button type="button" class="chip" onclick="selectJigValue('리드코리아')">리드코리아</button>
+            <button type="button" class="chip" onclick="selectJigValue('씨앤비')">씨앤비</button>
+          </div>
           <div id="recentJigs" class="chip-row"></div>
         </div>
         <div class="form-group" style="grid-column: span 2;">
@@ -1129,8 +1131,10 @@ function parsePastedReport() {
         if (/^\d{4}-\d{2}-\d{2}/.test(val) || /^\d{1,2}:\d{2}/.test(val)) continue;
         if (/^\d+$/.test(val.replace(/,/g, ''))) continue;
 
-        if (/^(KCC|DDE|대덕|대덕전자)$/i.test(val)) {
-          cFound = val.includes('대덕') ? 'DDE' : val.toUpperCase();
+        if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(val)) {
+          if (val.includes('대덕')) cFound = 'DDE';
+          else if (val.includes('해성') || /^HAESUNG$/i.test(val)) cFound = '해성';
+          else cFound = val.toUpperCase();
         } else if (/^[A-Z]\d{5}-\d{2}/i.test(val) || /^\d{8,}[A-Z]?$/i.test(val) || val.includes('-0000-')) {
           lFound = val;
         } else if (!mFound && /^[A-Z0-9]{2,4}-[A-Z0-9]{3,}|^[A-Z0-9]{7,}$/i.test(val)) {
@@ -1142,7 +1146,12 @@ function parsePastedReport() {
       lot = lFound;
     }
 
-    if (client) lastClient = client.includes('대덕') ? 'DDE' : (client.toUpperCase() === 'KCC' ? 'KCC' : client);
+    if (client) {
+      if (client.includes('대덕')) lastClient = 'DDE';
+      else if (client.includes('해성') || /^HAESUNG$/i.test(client)) lastClient = '해성';
+      else if (client.toUpperCase() === 'KCC') lastClient = 'KCC';
+      else lastClient = client;
+    }
     if (model) lastModel = model;
 
     if (lot) {
@@ -1188,7 +1197,7 @@ function renderReportList() {
   }
   tbody.innerHTML = filtered.slice(0, 300).map((item) => `
     <tr>
-      <td><span class="badge ${item.client === 'DDE' ? 'badge-dde' : 'badge-kcc'}">${item.client}</span></td>
+      <td><span class="badge ${item.client === 'DDE' ? 'badge-dde' : (item.client === '해성' ? 'badge-hs' : 'badge-kcc')}">${item.client}</span></td>
       <td style="font-weight:700;">${escapeHtml(item.model)}</td>
       <td style="font-family:monospace; font-size:11.5px;">${escapeHtml(item.lot)}</td>
       <td style="text-align:center;">
@@ -1199,7 +1208,7 @@ function renderReportList() {
 }
 
 function moveToLog(client, model, lot) {
-  document.getElementById('logClient').value = client === 'DDE' ? 'DDE' : 'KCC';
+  document.getElementById('logClient').value = (client === 'DDE' || client === '해성') ? client : 'KCC';
   document.getElementById('logModel').value = model;
   document.getElementById('logLot').value = lot;
   setNowTime();
@@ -1323,6 +1332,14 @@ function renderRecentSetters() {
   el.innerHTML = recentSetters.map(name =>
     `<button type="button" class="chip" onclick="document.getElementById('logSetter').value='${escapeJs(name)}'">${escapeHtml(name)}</button>`
   ).join('');
+}
+
+function selectJigValue(name) {
+  const inp = document.getElementById('logJig');
+  if (inp) {
+    inp.value = name;
+    inp.focus();
+  }
 }
 
 function renderRecentJigs() {
