@@ -1087,6 +1087,29 @@ function executeResetAllData() {
 }
 
 // 업무보고 붙여넣기 파싱 및 검색
+function normalizeLotNumber(lot, client = '') {
+  let s = String(lot || '').split('/')[0].trim();
+  if (!s) return '';
+
+  const cUpper = String(client || '').trim().toUpperCase();
+  const isKcc = cUpper === 'KCC' || (!cUpper && /-0{4}-/.test(s));
+  const isDde = cUpper === 'DDE' || cUpper === '대덕' || cUpper === '대덕전자' || (!cUpper && /^\d{7,}\d{4}S$/i.test(s));
+
+  if (isKcc) {
+    // KCC 패턴: B92721-01-0000-01 -> B92721-01-01 (가운데 -0000- 제거)
+    s = s.replace(/-0{4}-/g, '-');
+  }
+
+  if (isDde) {
+    // 대덕(DDE) 패턴: 13523920006S -> 1352392-0006S (끝의 4자리숫자+S 앞에 하이픈 삽입)
+    if (/^\d{7,}\d{4}S$/i.test(s) && !s.includes('-')) {
+      s = s.replace(/(\d{4}S)$/i, '-$1').toUpperCase();
+    }
+  }
+
+  return s;
+}
+
 function parsePastedReport() {
   const raw = document.getElementById('reportPasteArea').value;
   if (!raw.trim()) {
@@ -1163,12 +1186,13 @@ function parsePastedReport() {
     if (model) lastModel = model;
 
     if (lot) {
-      const cleanLot = lot.split('/')[0].trim();
-      const autoClient = lastClient || (cleanLot.toUpperCase().endsWith('S') ? 'DDE' : 'KCC');
+      const rawCleanLot = lot.split('/')[0].trim();
+      const autoClient = lastClient || (rawCleanLot.toUpperCase().endsWith('S') ? 'DDE' : 'KCC');
+      const formattedLot = normalizeLotNumber(rawCleanLot, autoClient);
       parsed.push({
         client: autoClient,
         model: lastModel,
-        lot: cleanLot
+        lot: formattedLot
       });
     }
   }
@@ -1216,9 +1240,12 @@ function renderReportList() {
 }
 
 function moveToLog(client, model, lot) {
-  document.getElementById('logClient').value = (client === 'DDE' || client === '해성') ? client : 'KCC';
+  const resolvedClient = (client === 'DDE' || client === '해성') ? client : 'KCC';
+  document.getElementById('logClient').value = resolvedClient;
   document.getElementById('logModel').value = model;
-  document.getElementById('logLot').value = lot;
+  document.getElementById('logLot').value = (resolvedClient === 'KCC' || resolvedClient === 'DDE')
+    ? normalizeLotNumber(lot, resolvedClient)
+    : String(lot || '').split('/')[0].trim();
   setNowTime();
   const logTabBtn = document.querySelectorAll('.nav-btn')[1];
   switchTab('log', logTabBtn);
@@ -1241,16 +1268,20 @@ function setNowTime() {
 function autoFillModelByLot(val) {
   const q = val.trim().toUpperCase();
   if (!q) return;
+  let inferredClient = '';
   if (q.endsWith('S')) {
+    inferredClient = 'DDE';
     document.getElementById('logClient').value = 'DDE';
   } else if (q.startsWith('B')) {
+    inferredClient = 'KCC';
     document.getElementById('logClient').value = 'KCC';
   }
-  const found = reportData.find(item => item.lot.toUpperCase() === q) ||
-                reportData.find(item => item.lot.toUpperCase().includes(q) && q.length >= 5);
+  const normQ = normalizeLotNumber(q, inferredClient);
+  const found = reportData.find(item => item.lot.toUpperCase() === q || item.lot.toUpperCase() === normQ) ||
+                reportData.find(item => (item.lot.toUpperCase().includes(q) || item.lot.toUpperCase().includes(normQ)) && q.length >= 5);
   if (found) {
     document.getElementById('logModel').value = found.model;
-    document.getElementById('logClient').value = found.client === 'DDE' ? 'DDE' : 'KCC';
+    document.getElementById('logClient').value = (found.client === 'DDE' || found.client === '해성') ? found.client : 'KCC';
   }
 }
 
@@ -1274,7 +1305,11 @@ function saveLogEntry() {
   const dateVal = document.getElementById('logDate').value;
   const client = document.getElementById('logClient').value.trim();
   const model = document.getElementById('logModel').value.trim();
-  const lot = document.getElementById('logLot').value.trim();
+  const rawLotInput = document.getElementById('logLot').value.trim();
+  const clientUpperForNorm = client.toUpperCase();
+  const lot = (clientUpperForNorm === 'KCC' || clientUpperForNorm === 'DDE' || client === '대덕' || client === '대덕전자')
+    ? normalizeLotNumber(rawLotInput, clientUpperForNorm)
+    : rawLotInput;
   const checker = document.getElementById('logChecker').value.trim();
   const shift = document.getElementById('logShift').value;
   const worker = document.getElementById('logWorker').value.trim();
