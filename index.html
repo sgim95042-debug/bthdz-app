@@ -550,12 +550,19 @@
           <input type="text" id="logModel" placeholder="모델명">
         </div>
         <div class="form-group">
-          <label>구분 (고객사)</label>
-          <select id="logClient">
-            <option value="KCC">KCC</option>
-            <option value="DDE">DDE (대덕)</option>
-            <option value="해성">해성</option>
-          </select>
+          <label>구분 (고객사 - 선택 또는 직접 입력)</label>
+          <input type="text" id="logClient" list="clientList" value="KCC" placeholder="선택 또는 직접 입력">
+          <datalist id="clientList">
+            <option value="KCC">
+            <option value="DDE">
+            <option value="해성">
+          </datalist>
+          <div id="clientQuickChips" class="chip-row">
+            <button type="button" class="chip" onclick="selectClientValue('KCC')">KCC</button>
+            <button type="button" class="chip" onclick="selectClientValue('DDE')">DDE</button>
+            <button type="button" class="chip" onclick="selectClientValue('해성')">해성</button>
+          </div>
+          <div id="recentClients" class="chip-row"></div>
         </div>
         <div class="form-group">
           <label>작업호기 (입력 시 ROOM 자동·저장 시 본설비)</label>
@@ -818,6 +825,7 @@ let reportData = JSON.parse(localStorage.getItem('bbt_report_data') || '[]');
 let logEntries = JSON.parse(localStorage.getItem('bbt_log_entries') || '[]');
 let recentSetters = JSON.parse(localStorage.getItem('bbt_recent_setters') || '[]');
 let recentJigs = JSON.parse(localStorage.getItem('bbt_recent_jigs') || '[]');
+let recentClients = JSON.parse(localStorage.getItem('bbt_recent_clients') || '[]');
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -1264,7 +1272,7 @@ function autoDetectRoom(eq) {
 
 function saveLogEntry() {
   const dateVal = document.getElementById('logDate').value;
-  const client = document.getElementById('logClient').value;
+  const client = document.getElementById('logClient').value.trim();
   const model = document.getElementById('logModel').value.trim();
   const lot = document.getElementById('logLot').value.trim();
   const checker = document.getElementById('logChecker').value.trim();
@@ -1307,6 +1315,14 @@ function saveLogEntry() {
     localStorage.setItem('bbt_recent_setters', JSON.stringify(recentSetters));
     renderRecentSetters();
   }
+  if (client) {
+    const defaults = ['KCC', 'DDE', '해성'];
+    if (!defaults.includes(client)) {
+      recentClients = [client, ...recentClients.filter(c => c !== client)].slice(0, 6);
+      localStorage.setItem('bbt_recent_clients', JSON.stringify(recentClients));
+      renderRecentClients();
+    }
+  }
   if (jig) {
     recentJigs = [jig, ...recentJigs.filter(j => j !== jig)].slice(0, 6);
     localStorage.setItem('bbt_recent_jigs', JSON.stringify(recentJigs));
@@ -1340,6 +1356,22 @@ function selectJigValue(name) {
     inp.value = name;
     inp.focus();
   }
+}
+
+function selectClientValue(name) {
+  const inp = document.getElementById('logClient');
+  if (inp) {
+    inp.value = name;
+    inp.focus();
+  }
+}
+
+function renderRecentClients() {
+  const el = document.getElementById('recentClients');
+  if (!el) return;
+  el.innerHTML = recentClients.map(name =>
+    `<button type="button" class="chip" onclick="selectClientValue('${escapeJs(name)}')">${escapeHtml(name)}</button>`
+  ).join('');
 }
 
 function renderRecentJigs() {
@@ -1561,6 +1593,7 @@ function startApp() {
   try { setNowTime(); } catch (e) {}
   try { renderReportList(); } catch (e) {}
   try { renderRecentSetters(); } catch (e) {}
+  try { renderRecentClients(); } catch (e) {}
   try { renderRecentJigs(); } catch (e) {}
   try { renderLogs(); } catch (e) {}
   try { renderAllEquipGrids(); } catch (e) {}
