@@ -59,15 +59,65 @@
   }
   .pin-title { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
   .pin-sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; line-height: 1.45; }
+  .pin-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .pin-text-input {
+    flex: 1;
+    background: #0f172a;
+    color: #ffffff;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .pin-text-input:focus {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+  }
+  .pin-toggle-btn {
+    background: #334155;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pin-submit-btn {
+    width: 100%;
+    background: #0284c7;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .pin-submit-btn:active {
+    background: #0369a1;
+  }
   .pin-dots {
     display: flex;
     justify-content: center;
-    gap: 12px;
-    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    min-height: 16px;
   }
   .pin-dot {
-    width: 14px;
-    height: 14px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
     border: 2px solid #64748b;
     background: transparent;
@@ -439,13 +489,13 @@
 <div id="pinLockScreen">
   <div class="pin-box">
     <div id="pinTitle" class="pin-title">🔒 PIN 잠금</div>
-    <div id="pinSub" class="pin-sub">4자리 숫자를 입력하세요.</div>
-    <div class="pin-dots">
-      <div class="pin-dot" id="dot0"></div>
-      <div class="pin-dot" id="dot1"></div>
-      <div class="pin-dot" id="dot2"></div>
-      <div class="pin-dot" id="dot3"></div>
+    <div id="pinSub" class="pin-sub">영문·숫자·특수기호 조합 PIN을 입력하세요.</div>
+    <div class="pin-input-wrap">
+      <input type="password" id="pinTextInput" class="pin-text-input" placeholder="영문+숫자+특수기호 (6~20자)" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="onPinTextInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();submitPinInput();}">
+      <button type="button" id="pinToggleBtn" class="pin-toggle-btn" onclick="togglePinVisibility()">표시</button>
     </div>
+    <div id="pinDots" class="pin-dots"></div>
+    <button type="button" class="pin-submit-btn" onclick="submitPinInput()">확인</button>
     <div class="pin-keypad">
       <button type="button" class="pin-key" onclick="pressPinKey('1')">1</button>
       <button type="button" class="pin-key" onclick="pressPinKey('2')">2</button>
@@ -522,6 +572,59 @@
             <tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:18px;">위 칸에 엑셀 업무보고 내용을 붙여넣고 [붙여넣기 적용]을 눌러주세요.</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🖼️ 조건값 기준표 참고 사진 (<span id="condImgCount">0</span>장)</span>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <label class="btn btn-primary btn-sm" style="margin:0;">
+            📷 사진 추가
+            <input type="file" id="condImgInput" accept="image/*" multiple style="display:none;" onchange="handleCondImages(this.files)">
+          </label>
+          <button class="btn btn-sm" onclick="toggleCondGallery()">접기/펼치기</button>
+          <button class="btn btn-danger btn-sm" onclick="clearCondImages()">사진 비우기</button>
+        </div>
+      </div>
+      <div id="condGalleryBody">
+        <div id="condImgEmpty" style="font-size:11.5px; color:#64748b; padding:6px 2px;">
+          캡처한 조건값 사진을 넣어두면 화면에서 바로 확대해서 볼 수 있습니다.
+        </div>
+        <div id="condImgList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:8px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📊 검사 조건 기준표 (엑셀 표 보기)</span>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-primary" onclick="setSheetView('DDE_2T', this)" id="sheetBtn_DDE_2T">DDE 2단자</button>
+          <button type="button" class="btn btn-sm" onclick="setSheetView('KCC_114', this)" id="sheetBtn_KCC_114">KCC Rev.114</button>
+          <button type="button" class="btn btn-sm" onclick="setSheetView('KCC_113', this)" id="sheetBtn_KCC_113">KCC Rev.113</button>
+          <button type="button" class="btn btn-sm" onclick="setSheetView('DDE_4T', this)" id="sheetBtn_DDE_4T">DDE 4단자</button>
+          <button type="button" class="btn btn-sm" onclick="setSheetView('KCC_4T', this)" id="sheetBtn_KCC_4T">KCC 4단자</button>
+          <button type="button" class="btn btn-sm" onclick="setSheetView('OFFSET_4T', this)" id="sheetBtn_OFFSET_4T">4단자 오프셋</button>
+          <button type="button" class="btn btn-sm" onclick="setSheetView('FEEDBACK', this)" id="sheetBtn_FEEDBACK">피드백</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+        <input type="text" id="excelSheetSearch" placeholder="표 내 키워드 강조·필터 검색 (예: 4HN, 10047, FCBGA, 150V, 669)" oninput="renderExcelSheetView()" style="flex:1;">
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('excelSheetSearch').value=''; renderExcelSheetView();">초기화</button>
+      </div>
+      <div id="excelSheetCaption" style="font-size:11px; font-weight:700; color:#334155; margin-bottom:5px;"></div>
+      <div class="excel-table-wrap" style="max-height:360px; overflow:auto;">
+        <div id="excelSheetTableWrap"></div>
+      </div>
+    </div>
+
+    <div id="condImgModal" onclick="closeCondImgModal()" style="display:none; position:fixed; inset:0; z-index:10001; background:rgba(15,23,42,0.88); align-items:center; justify-content:center; padding:14px;">
+      <div onclick="event.stopPropagation()" style="max-width:96vw; max-height:90vh; background:#1e293b; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; color:#fff; gap:8px;">
+          <span id="condModalTitle" style="font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button type="button" class="btn btn-sm" onclick="closeCondImgModal()">닫기 ✕</button>
+        </div>
+        <img id="condModalImg" src="" alt="조건값 사진" style="max-width:90vw; max-height:78vh; object-fit:contain; border-radius:6px; background:#0f172a;">
       </div>
     </div>
   </div>
@@ -757,23 +860,100 @@ function closeConfirmModal(result) {
   }
 }
 
-// --- PIN 잠금 및 인증 로직 (SHA-256 해시 저장) ---
-const PIN_HASH_KEY = 'bbt_pin_hash_v1';
+// --- PIN 잠금 및 인증 로직 (문자+특수기호+숫자 조합, SHA-256 해시 저장) ---
+const PIN_HASH_KEY = 'bbt_pin_hash_v2';
 let pinInput = '';
 let pinMode = 'UNLOCK'; // 'UNLOCK' | 'SETUP_1' | 'SETUP_2' | 'CHANGE_OLD' | 'VERIFY_RESET_ALL'
 let tempNewPin = '';
 
-async function sha256Hex(text) {
-  const buf = new TextEncoder().encode(text);
-  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
-  return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+function fallbackHashHex(text) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(16, '0');
 }
 
-function updatePinDots() {
-  for (let i = 0; i < 4; i++) {
-    const dot = document.getElementById('dot' + i);
-    if (i < pinInput.length) dot.classList.add('filled');
-    else dot.classList.remove('filled');
+async function sha256Hex(text) {
+  try {
+    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+      const buf = new TextEncoder().encode(text);
+      const hashBuf = await window.crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) {}
+  return 'fb_' + fallbackHashHex(text);
+}
+
+function validateComplexPin(pin) {
+  if (!pin || pin.length < 6 || pin.length > 20) {
+    return 'PIN은 6~20자리로 입력해주세요.';
+  }
+  if (!/[A-Za-z]/.test(pin)) {
+    return '영문자를 최소 1자 이상 포함해야 합니다.';
+  }
+  if (!/[0-9]/.test(pin)) {
+    return '숫자를 최소 1자 이상 포함해야 합니다.';
+  }
+  if (!/[^A-Za-z0-9\s]/.test(pin)) {
+    return '특수기호(!, @, #, $ 등)를 최소 1자 이상 포함해야 합니다.';
+  }
+  if (/\s/.test(pin)) {
+    return '공백은 사용할 수 없습니다.';
+  }
+  return '';
+}
+
+function syncPinInputElement() {
+  const el = document.getElementById('pinTextInput');
+  if (el && el.value !== pinInput) {
+    el.value = pinInput;
+  }
+}
+
+function renderPinDots() {
+  const dotsWrap = document.getElementById('pinDots');
+  if (!dotsWrap) return;
+  const count = Math.min(pinInput.length, 20);
+  if (count === 0) {
+    dotsWrap.innerHTML = '<div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>';
+    return;
+  }
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    html += '<div class="pin-dot filled"></div>';
+  }
+  dotsWrap.innerHTML = html;
+}
+
+function onPinTextInput(val) {
+  pinInput = (val || '').slice(0, 20);
+  syncPinInputElement();
+  renderPinDots();
+  document.getElementById('pinErr').textContent = '';
+}
+
+function togglePinVisibility() {
+  const el = document.getElementById('pinTextInput');
+  const btn = document.getElementById('pinToggleBtn');
+  if (!el || !btn) return;
+  if (el.type === 'password') {
+    el.type = 'text';
+    btn.textContent = '숨김';
+  } else {
+    el.type = 'password';
+    btn.textContent = '표시';
+  }
+}
+
+function focusPinInput() {
+  const el = document.getElementById('pinTextInput');
+  if (el) {
+    setTimeout(() => el.focus(), 30);
   }
 }
 
@@ -784,24 +964,35 @@ function setPinPrompt(title, sub, err = '', showCancel = false) {
   document.getElementById('pinCancelBtn').style.display = showCancel ? 'block' : 'none';
 }
 
+function resetPinField(keepType = false) {
+  pinInput = '';
+  const el = document.getElementById('pinTextInput');
+  const btn = document.getElementById('pinToggleBtn');
+  if (el) {
+    el.value = '';
+    if (!keepType) el.type = 'password';
+  }
+  if (btn && !keepType) btn.textContent = '표시';
+  renderPinDots();
+}
+
 function initPinGate() {
   const savedHash = localStorage.getItem(PIN_HASH_KEY);
-  pinInput = '';
-  updatePinDots();
+  resetPinField(false);
   if (!savedHash) {
     pinMode = 'SETUP_1';
-    setPinPrompt('🔑 PIN 처음 설정', '사용할 4자리 숫자 PIN을 입력하세요.', '', false);
+    setPinPrompt('🔑 PIN 처음 설정', '영문+숫자+특수기호 조합 PIN(6~20자)을 입력하세요.', '', false);
   } else {
     pinMode = 'UNLOCK';
-    setPinPrompt('🔒 PIN 잠금', '4자리 숫자 PIN을 입력하세요.', '', false);
+    setPinPrompt('🔒 PIN 잠금', '영문·숫자·특수기호 조합 PIN을 입력하세요.', '', false);
   }
   document.getElementById('pinLockScreen').style.display = 'flex';
   document.getElementById('appContent').classList.add('locked');
+  focusPinInput();
 }
 
 function unlockApp() {
-  pinInput = '';
-  updatePinDots();
+  resetPinField(false);
   document.getElementById('pinErr').textContent = '';
   document.getElementById('pinLockScreen').style.display = 'none';
   document.getElementById('appContent').classList.remove('locked');
@@ -809,20 +1000,20 @@ function unlockApp() {
 
 function lockNow() {
   pinMode = 'UNLOCK';
-  pinInput = '';
-  updatePinDots();
-  setPinPrompt('🔒 화면 잠금', '4자리 숫자 PIN을 입력하세요.', '', false);
+  resetPinField(false);
+  setPinPrompt('🔒 화면 잠금', '영문·숫자·특수기호 조합 PIN을 입력하세요.', '', false);
   document.getElementById('pinLockScreen').style.display = 'flex';
   document.getElementById('appContent').classList.add('locked');
+  focusPinInput();
 }
 
 function changePin() {
   pinMode = 'CHANGE_OLD';
-  pinInput = '';
-  updatePinDots();
-  setPinPrompt('🔑 PIN 변경', '현재 사용 중인 4자리 PIN을 먼저 입력하세요.', '', true);
+  resetPinField(false);
+  setPinPrompt('🔑 PIN 변경', '현재 사용 중인 PIN을 먼저 입력하세요.', '', true);
   document.getElementById('pinLockScreen').style.display = 'flex';
   document.getElementById('appContent').classList.add('locked');
+  focusPinInput();
 }
 
 function requestResetAllData() {
@@ -831,11 +1022,11 @@ function requestResetAllData() {
     '작성된 일지와 설비현황 체크 내역을 모두 초기화하시겠습니까?',
     () => {
       pinMode = 'VERIFY_RESET_ALL';
-      pinInput = '';
-      updatePinDots();
-      setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 4자리 PIN을 입력하세요.', '', true);
+      resetPinField(false);
+      setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 PIN을 입력하세요.', '', true);
       document.getElementById('pinLockScreen').style.display = 'flex';
       document.getElementById('appContent').classList.add('locked');
+      focusPinInput();
     }
   );
 }
@@ -846,7 +1037,8 @@ function executeResetAllData() {
   localStorage.removeItem('bbt_log_entries');
   localStorage.removeItem('bbt_equip_status');
   renderLogs();
-  renderAllEquipGrids();
+  renderCondImages();
+    renderAllEquipGrids();
   renderHandover();
   unlockApp();
   showToast('일지와 설비현황이 모두 초기화되었습니다.');
@@ -859,31 +1051,45 @@ function cancelPinAction() {
 }
 
 function clearPinInput() {
-  pinInput = '';
-  updatePinDots();
+  resetPinField(true);
   document.getElementById('pinErr').textContent = '';
+  focusPinInput();
 }
 
 function backspacePin() {
   pinInput = pinInput.slice(0, -1);
-  updatePinDots();
+  syncPinInputElement();
+  renderPinDots();
+  document.getElementById('pinErr').textContent = '';
+  focusPinInput();
 }
 
-async function pressPinKey(digit) {
-  if (pinInput.length >= 4) return;
-  pinInput += digit;
-  updatePinDots();
+function pressPinKey(digit) {
+  if (pinInput.length >= 20) return;
+  pinInput += String(digit);
+  syncPinInputElement();
+  renderPinDots();
+  document.getElementById('pinErr').textContent = '';
+  focusPinInput();
+}
+
+async function submitPinInput() {
+  const el = document.getElementById('pinTextInput');
+  const entered = (el ? el.value : pinInput) || '';
   document.getElementById('pinErr').textContent = '';
 
-  if (pinInput.length < 4) return;
-  const entered = pinInput;
-  pinInput = '';
-  updatePinDots();
-
   if (pinMode === 'SETUP_1') {
+    const errMsg = validateComplexPin(entered);
+    if (errMsg) {
+      document.getElementById('pinErr').textContent = errMsg;
+      focusPinInput();
+      return;
+    }
     tempNewPin = entered;
     pinMode = 'SETUP_2';
-    setPinPrompt('🔑 PIN 확인', '방금 입력한 4자리 PIN을 한 번 더 입력하세요.', '', false);
+    resetPinField(false);
+    setPinPrompt('🔑 PIN 확인', '방금 입력한 PIN을 한 번 더 입력하세요.', '', false);
+    focusPinInput();
     return;
   }
 
@@ -891,7 +1097,9 @@ async function pressPinKey(digit) {
     if (entered !== tempNewPin) {
       tempNewPin = '';
       pinMode = 'SETUP_1';
-      setPinPrompt('🔑 PIN 처음 설정', '서로 다르게 입력되었습니다. 4자리 PIN을 다시 입력하세요.', 'PIN이 일치하지 않습니다.', false);
+      resetPinField(false);
+      setPinPrompt('🔑 PIN 처음 설정', '서로 다르게 입력되었습니다. 영문+숫자+특수기호 PIN(6~20자)을 다시 입력하세요.', 'PIN이 일치하지 않습니다.', false);
+      focusPinInput();
       return;
     }
     const h = await sha256Hex(entered);
@@ -902,6 +1110,12 @@ async function pressPinKey(digit) {
     return;
   }
 
+  if (!entered) {
+    document.getElementById('pinErr').textContent = 'PIN을 입력해주세요.';
+    focusPinInput();
+    return;
+  }
+
   const savedHash = localStorage.getItem(PIN_HASH_KEY);
   const enteredHash = await sha256Hex(entered);
 
@@ -909,7 +1123,9 @@ async function pressPinKey(digit) {
     if (enteredHash === savedHash) {
       unlockApp();
     } else {
-      setPinPrompt('🔒 PIN 잠금', '4자리 숫자 PIN을 입력하세요.', 'PIN 번호가 틀렸습니다.', false);
+      resetPinField(true);
+      setPinPrompt('🔒 PIN 잠금', '영문·숫자·특수기호 조합 PIN을 입력하세요.', 'PIN 번호가 틀렸습니다.', false);
+      focusPinInput();
     }
     return;
   }
@@ -917,9 +1133,13 @@ async function pressPinKey(digit) {
   if (pinMode === 'CHANGE_OLD') {
     if (enteredHash === savedHash) {
       pinMode = 'SETUP_1';
-      setPinPrompt('🔑 새 PIN 입력', '새로 사용할 4자리 숫자 PIN을 입력하세요.', '', false);
+      resetPinField(false);
+      setPinPrompt('🔑 새 PIN 입력', '새로 사용할 영문+숫자+특수기호 PIN(6~20자)을 입력하세요.', '', false);
+      focusPinInput();
     } else {
-      setPinPrompt('🔑 PIN 변경', '현재 사용 중인 4자리 PIN을 먼저 입력하세요.', '현재 PIN이 틀렸습니다.', true);
+      resetPinField(true);
+      setPinPrompt('🔑 PIN 변경', '현재 사용 중인 PIN을 먼저 입력하세요.', '현재 PIN이 틀렸습니다.', true);
+      focusPinInput();
     }
     return;
   }
@@ -928,7 +1148,9 @@ async function pressPinKey(digit) {
     if (enteredHash === savedHash) {
       executeResetAllData();
     } else {
-      setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 4자리 PIN을 입력하세요.', 'PIN 번호가 틀렸습니다.', true);
+      resetPinField(true);
+      setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 PIN을 입력하세요.', 'PIN 번호가 틀렸습니다.', true);
+      focusPinInput();
     }
   }
 }
@@ -1488,6 +1710,170 @@ function copyAllHandover() {
   const rooms = ['3룸', '2룸', '1룸', '4룸'];
   const fullText = rooms.map(r => getRoomHandoverText(r)).join('\n\n');
   copyText(fullText, '전체 룸 인수인계가 복사되었습니다.');
+}
+
+let condImages = [];
+try {
+  condImages = JSON.parse(localStorage.getItem('bbt_cond_images_v1') || '[]');
+} catch (e) {
+  condImages = [];
+}
+
+function saveCondImages() {
+  try {
+    localStorage.setItem('bbt_cond_images_v1', JSON.stringify(condImages));
+    return true;
+  } catch (e) {
+    showToast('사진 용량이 커서 저장 한도를 넘었습니다. 일부 사진을 지워주세요.');
+    return false;
+  }
+}
+
+function handleCondImages(fileList) {
+  if (!fileList || !fileList.length) return;
+  const files = Array.from(fileList);
+  let added = 0;
+
+  files.forEach(file => {
+    if (!file.type || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const maxW = 1280;
+        let w = img.width, h = img.height;
+        if (w > maxW) {
+          h = Math.round(h * (maxW / w));
+          w = maxW;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+        condImages.push({
+          id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: file.name || '조건값_캡처',
+          src: dataUrl
+        });
+        if (saveCondImages()) {
+          added++;
+          renderCondImages();
+          showToast(`조건값 사진 ${added}장 추가됨`);
+        } else {
+          condImages.pop();
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('condImgInput').value = '';
+}
+
+function renderCondImages() {
+  const countEl = document.getElementById('condImgCount');
+  const emptyEl = document.getElementById('condImgEmpty');
+  const listEl = document.getElementById('condImgList');
+  if (!countEl || !emptyEl || !listEl) return;
+
+  countEl.textContent = condImages.length;
+  emptyEl.style.display = condImages.length ? 'none' : 'block';
+
+  listEl.innerHTML = condImages.map(item => `
+    <div style="border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; background:#f8fafc; display:flex; flex-direction:column;">
+      <img src="${item.src}" alt="${escapeHtml(item.name)}" onclick="openCondImgModal('${item.id}')" style="width:100%; height:92px; object-fit:cover; cursor:pointer; display:block;">
+      <div style="padding:4px 6px; display:flex; align-items:center; justify-content:space-between; gap:4px;">
+        <span onclick="openCondImgModal('${item.id}')" style="font-size:10.5px; font-weight:700; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; flex:1;">${escapeHtml(item.name)}</span>
+        <button type="button" class="btn btn-sm" style="padding:2px 5px; font-size:10px; color:#ef4444; border-color:#fecaca;" onclick="deleteCondImage('${item.id}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openCondImgModal(id) {
+  const found = condImages.find(x => x.id === id);
+  if (!found) return;
+  document.getElementById('condModalTitle').textContent = found.name;
+  document.getElementById('condModalImg').src = found.src;
+  document.getElementById('condImgModal').style.display = 'flex';
+}
+
+function closeCondImgModal() {
+  document.getElementById('condImgModal').style.display = 'none';
+  document.getElementById('condModalImg').src = '';
+}
+
+function deleteCondImage(id) {
+  condImages = condImages.filter(x => x.id !== id);
+  saveCondImages();
+  renderCondImages();
+}
+
+function clearCondImages() {
+  if (!condImages.length) return;
+  openConfirmModal('🖼️ 조건값 사진 비우기', '저장된 조건값 참고 사진을 모두 삭제하시겠습니까?', () => {
+    condImages = [];
+    localStorage.removeItem('bbt_cond_images_v1');
+    renderCondImages();
+    showToast('조건값 사진이 비워졌습니다.');
+  });
+}
+
+function toggleCondGallery() {
+  const body = document.getElementById('condGalleryBody');
+  if (!body) return;
+  body.style.display = body.style.display === 'none' ? 'block' : 'none';
+}
+
+const EXCEL_SHEETS = {"DDE_2T": {"title": "대덕전자(DDE) 2단자 검사 조건 (TT-GP-45 Rev.109)", "rows": [[{"t": "2단자 구분", "s": 9}, {"t": "OPEN", "s": 5}, {"t": "SHORT 1 (LEAK 1)", "s": 5}, {"t": "SHORT 2 (LEAK 2)", "s": 5}, {"t": "(WR)HR-uSHORT", "s": 5}, {"t": "SPARK 1", "s": 3}, {"t": "SPARK 2", "s": 3}], [{"t": "모든 Q , L , A , S , R오더 전체\n (AD1 20495 제외)", "s": 9}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 10}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 6}], [{"t": "모든 Q , L , A , S , R오더 전체\n (AD1 20495 제외)", "s": 9}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 10}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 6}], [{"t": "AD1 (20495)", "s": 9}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 200㏁", "s": 10}, {"t": "10V 20㏁ 1mA", "s": 5}, {"t": "ON (1V)", "s": 6}], [{"t": "KST (10047)", "s": 9}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 40㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "ASK (20047)", "s": 9}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (10V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "최종고객에 ADI 또는 MONTAGE", "s": 9}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "지정고객사 외", "s": 4}, {"t": "일반", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (10V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "지정고객사 외", "s": 4}, {"t": "일반의 A-SAP 공법", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "지정고객사 외", "s": 4}, {"t": "FC-CSP / FC-BGA", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (10V)", "s": 3}, {"t": "", "s": 3}], [{"t": "지정고객사 외", "s": 4}, {"t": "FC-CSP / FC-BGA \nA-SAP 공법", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "", "s": 3}], [{"t": "지정고객사 외", "s": 4}, {"t": "FC-CSP / FC-BGA \nA-SAP 공법", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "", "s": 3}], [{"t": "KSE (10005)\n CSS (20094)\n CSX (20264)\n 및\n 공용 모델", "s": 4}, {"t": "지정 모델 외 전체", "s": 5}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (10V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KSE (10005)\n CSS (20094)\n CSX (20264)\n 및\n 공용 모델", "s": 4}, {"t": "ADS78389\n Automotive 제품", "s": 5}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KSE (10005)\n CSS (20094)\n CSX (20264)\n 및\n 공용 모델", "s": 4}, {"t": "ADS78389\n Automotive 제품", "s": 5}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KSE (10005)\n CSS (20094)\n CSX (20264)\n 및\n 공용 모델", "s": 4}, {"t": "A-SAP 공법", "s": 5}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "250V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "APT(20404)\nMNX(20703)\nACC(20368)", "s": 4}, {"t": "지정 모델 외 전체", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "APT(20404)\nMNX(20703)\nACC(20368)", "s": 4}, {"t": "A-SAP 공법", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KAM (10008)\n PAM (20005)\n CAM (20089)", "s": 4}, {"t": "지정 모델 외 전체\n FC-CSP / FC-BGA", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KAM (10008)\n PAM (20005)\n CAM (20089)", "s": 4}, {"t": "지정 모델 외 전체\n FC-CSP / FC-BGA", "s": 5}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KAM (10008)\n PAM (20005)\n CAM (20089)", "s": 4}, {"t": "101423220\n101421053\n 101425771\n101413030", "s": 5}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KAM (10008)\n PAM (20005)\n CAM (20089)", "s": 4}, {"t": "101423220\n101421053\n 101425771\n101413030", "s": 5}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KAM (10008)\n PAM (20005)\n CAM (20089)", "s": 4}, {"t": "101423220\n101421053\n 101425771\n101413030", "s": 5}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "250V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KSH (10004)\nCSC (20188)\nCHI (20001)\n및\n공용 모델", "s": 4}, {"t": "지정 모델 외 전체", "s": 5}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (10V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KSH (10004)\nCSC (20188)\nCHI (20001)\n및\n공용 모델", "s": 4}, {"t": "지정 외 전체 모델의\nA-SAP 공법", "s": 5}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "250V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KSH (10004)\nCSC (20188)\nCHI (20001)\n및\n공용 모델", "s": 4}, {"t": "지정 외 전체 모델의\nA-SAP 공법", "s": 5}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "250V 10mA 40㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (2V)", "s": 3}, {"t": "-", "s": 3}], [{"t": "KSH (10004)\nCSC (20188)\nCHI (20001)\n및\n공용 모델", "s": 4}, {"t": "FC-CSP / FC-BGA", "s": 5}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "-", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 5}, {"t": "ON (10V)", "s": 3}, {"t": "-", "s": 3}]]}, "KCC_114": {"title": "코리아써키트(KCC) 2단자 검사 조건 (TT-GP-45 Rev.114)", "rows": [[{"t": "표준명", "s": 2}, {"t": "고객사별 검사 조건 기준서", "s": 37}], [{"t": "코리아써키트(KCC)", "s": 39}], [{"t": "관리번호", "s": 4}, {"t": "구분 (1)", "s": 5}, {"t": "구분 (2)", "s": 7}, {"t": "OPEN", "s": 5}, {"t": "SHORT (LEAK)", "s": 5}, {"t": "HR-uSHORT", "s": 4}, {"t": "SPARK", "s": 4}, {"t": "LEAK 2", "s": 5}], [{"t": "FCBGA(=FCABF)", "s": 9}, {"t": "전체", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "40V 10mA 100㏁", "s": 5}], [{"t": "쿼드(Quad) 지정고객사 외 전체", "s": 9}, {"t": "미지정 고객사 전체", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "40V 10mA 100㏁", "s": 5}], [{"t": "지정 모델 외", "s": 4}, {"t": "없음", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 10㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "4CP-0288", "s": 16}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 10㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 6V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "", "s": 16}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 10㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "", "s": 16}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 10㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "SP전체 (4PK-0206 4PK-0225 포함 / 출하구분 브로드컴 제외)", "s": 16}, {"t": "150V 20mA 100Ω", "s": 5}, {"t": "200V 20mA 15㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "KP", "s": 4}, {"t": "TEST", "s": 5}, {"t": "출하구분 확인하여 해당 고객사의 양산 검사조건으로 적용", "s": 30}], [{"t": "3PI-0005 3PI-0024", "s": 9}, {"t": "전체", "s": 7}, {"t": "50V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "ST", "s": 4}, {"t": "없음", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "SG", "s": 4}, {"t": "없음", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 6V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "IT", "s": 4}, {"t": "없음", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "250V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "JD or JM", "s": 4}, {"t": "없음", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 40Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "4JD-0147 4JD-0146 4JD-0251 4CY-0011", "s": 16}, {"t": "150V 20mA 40Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "AS", "s": 4}, {"t": "고객사 : ASE CL 전체 (FC-BGA제품군 외에 전체)", "s": 12}, {"t": "150V 20mA 100Ω", "s": 5}, {"t": "200V 20mA 15㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "AS", "s": 4}, {"t": "고객사 : ASE CL (FC-BGA제품군)", "s": 12}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 100㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "40V 10mA 100㏁", "s": 5}], [{"t": "AS", "s": 4}, {"t": "고객사 : \n ASE-KH", "s": 3}, {"t": "전체", "s": 2}, {"t": "FC-BGA제품군 외에 전체", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "240V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "AS", "s": 4}, {"t": "고객사 : \n ASE-KH", "s": 3}, {"t": "전체", "s": 2}, {"t": "FC-BGA제품군", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "240V 10mA 100㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "40V 10mA 100㏁", "s": 5}], [{"t": "AS", "s": 4}, {"t": "고객사 : \n ASE-KH", "s": 3}, {"t": "개발\n샘플", "s": 2}, {"t": "FC-BGA제품군 외에 전체", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "240V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "AS", "s": 4}, {"t": "고객사 : \n ASE-KH", "s": 3}, {"t": "개발\n샘플", "s": 2}, {"t": "FC-BGA제품군", "s": 7}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "240V 10mA 100㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "40V 10mA 100㏁", "s": 5}], [{"t": "AS", "s": 4}, {"t": "출하구분 : ASE-KH / MTK 향", "s": 12}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 10㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "AS", "s": 4}, {"t": "출하구분 : ASE-KH / Micron 향", "s": 12}, {"t": "150V 20mA 50Ω", "s": 5}, {"t": "200V 10mA 10㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 4V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "SE", "s": 4}, {"t": "없음", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "SE", "s": 4}, {"t": "Auto向, 미대向, 삼성지정제품", "s": 12}, {"t": "150V 20mA 30Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 6V)", "s": 4}, {"t": "", "s": 5}], [{"t": "4HN-0452", "s": 16}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "250V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 5}], [{"t": "6HN 전체 모델", "s": 16}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 50㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 6V)", "s": 4}, {"t": "-", "s": 5}]]}, "KCC_113": {"title": "코리아써키트(KCC) 2단자 HN/HI/HC 기준 (TT-GP-45 Rev.113)", "rows": [[{"t": "표준명", "s": 2}, {"t": "고객사별 검사 조건 기준서", "s": 35}], [{"t": "코리아써키트(KCC)", "s": 37}], [{"t": "관리번호", "s": 4}, {"t": "구분 (1)", "s": 5}, {"t": "구분 (2)", "s": 7}, {"t": "OPEN", "s": 5}, {"t": "SHORT (LEAK)", "s": 5}, {"t": "HR-uSHORT", "s": 4}, {"t": "SPARK", "s": 4}, {"t": "LEAK 2", "s": 3}], [{"t": "HN\n \n HI\n \n HC", "s": 4}, {"t": "개발, 샘플, TEST\n (초도, 양산 외 전체)", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 60㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 1V)", "s": 4}, {"t": "-", "s": 3}], [{"t": "HN\n \n HI\n \n HC", "s": 4}, {"t": "개발, 샘플, TEST\n (초도, 양산 외 전체)", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 60㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 1V)", "s": 4}, {"t": "-", "s": 3}], [{"t": "HN\n \n HI\n \n HC", "s": 4}, {"t": "양산, 일반 양산", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 10V)", "s": 4}, {"t": "-", "s": 3}], [{"t": "HN\n \n HI\n \n HC", "s": 4}, {"t": "초도양산", "s": 5}, {"t": "전체", "s": 7}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "", "s": 3}], [{"t": "HN\n \n HI\n \n HC", "s": 4}, {"t": "2HN-1141 / 1142 / 1152", "s": 12}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 2V)", "s": 4}, {"t": "-", "s": 3}], [{"t": "HN\n \n HI\n \n HC", "s": 4}, {"t": "\"L or I\" + \" PO3 \"", "s": 12}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 6V)", "s": 4}, {"t": "-", "s": 3}], [{"t": "HN\n \n HI\n \n HC", "s": 4}, {"t": "4HN-1046 , 4HN-1063 , 4HN-1127\n 4HN-1163 , 4HN-1172 , 4HN-1173\n SKhynix Automotive 向 / Special", "s": 12}, {"t": "150V 20mA 38Ω", "s": 5}, {"t": "200V 10mA 40㏁", "s": 5}, {"t": "10V 10㏁ 1mA", "s": 4}, {"t": "ON (Drop 6V)", "s": 4}, {"t": "-", "s": 3}]]}, "DDE_4T": {"title": "대덕전자(DDE) 4단자 오프셋 / 샘플링 기준표", "rows": [[{"t": "4단자 구분", "s": 9}, {"t": "No.", "s": 1}, {"t": "Range", "s": 3}, {"t": "+% offset", "s": 3}, {"t": "+mΩ offset", "s": 3}, {"t": "+sigma", "s": 3}], [{"t": "지정 모델 외 나머지 모델\n  Automotive", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "60", "s": 3}, {"t": "10", "s": 3}, {"t": "0", "s": 3}], [{"t": "지정 모델 외 나머지 모델\n  Automotive", "s": 9}, {"t": "2", "s": 1}, {"t": "100000", "s": 3}, {"t": "60", "s": 3}, {"t": "0", "s": 6}], [{"t": "출하구분 브로드컴향 전체\n (쿼드 브로드컴 포함)", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "0", "s": 3}, {"t": "20", "s": 3}, {"t": "0", "s": 3}], [{"t": "출하구분 브로드컴향 전체\n (쿼드 브로드컴 포함)", "s": 9}, {"t": "2", "s": 1}, {"t": "300", "s": 3}, {"t": "40", "s": 3}, {"t": "0", "s": 6}], [{"t": "출하구분 브로드컴향 전체\n (쿼드 브로드컴 포함)", "s": 9}, {"t": "3", "s": 1}, {"t": "100000", "s": 3}, {"t": "30", "s": 3}, {"t": "0", "s": 6}], [{"t": "6ST-2001, 2002, 2003\n 6AN-0921, 4ST-2002", "s": 9}, {"t": "1", "s": 1}, {"t": "100000", "s": 3}, {"t": "50", "s": 3}, {"t": "0", "s": 6}], [{"t": "6ST-2001, 2002, 2003\n 6AN-0921, 4ST-2002", "s": 9}, {"t": "2", "s": 1}, {"t": "off", "s": 3}, {"t": "0", "s": 9}], [{"t": "삼성 \" SE \"", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "0", "s": 3}, {"t": "20", "s": 3}, {"t": "0", "s": 3}], [{"t": "삼성 \" SE \"", "s": 9}, {"t": "2", "s": 1}, {"t": "100", "s": 3}, {"t": "80", "s": 3}, {"t": "0", "s": 6}], [{"t": "삼성 \" SE \"", "s": 9}, {"t": "3", "s": 1}, {"t": "500", "s": 3}, {"t": "50", "s": 3}, {"t": "0", "s": 6}], [{"t": "삼성 \" SE \"", "s": 9}, {"t": "4", "s": 1}, {"t": "1000", "s": 3}, {"t": "0", "s": 6}, {"t": "5", "s": 3}]]}, "KCC_4T": {"title": "코리아써키트(KCC) 4단자 오프셋 / 샘플링 기준표", "rows": [[{"t": "4단자 구분", "s": 9}, {"t": "No.", "s": 1}, {"t": "Range", "s": 3}, {"t": "+% offset", "s": 3}, {"t": "+mΩ offset", "s": 3}], [{"t": "하\n이\n닉\n스", "s": 1}, {"t": "하기 지정모델 외 나머지 양산, 샘플Lot", "s": 8}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "60", "s": 3}, {"t": "10", "s": 3}], [{"t": "하\n이\n닉\n스", "s": 1}, {"t": "하기 지정모델 외 나머지 양산, 샘플Lot", "s": 8}, {"t": "2", "s": 1}, {"t": "100000", "s": 3}, {"t": "60", "s": 3}, {"t": "0", "s": 3}], [{"t": "하\n이\n닉\n스", "s": 1}, {"t": "8개 지정 모델\n  2HN-1136 , 1138 , 1171 , 1179 ,\n1180 , 1191 , 1193 , 1195", "s": 8}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "80", "s": 3}, {"t": "10", "s": 3}], [{"t": "하\n이\n닉\n스", "s": 1}, {"t": "8개 지정 모델\n  2HN-1136 , 1138 , 1171 , 1179 ,\n1180 , 1191 , 1193 , 1195", "s": 8}, {"t": "2", "s": 1}, {"t": "100000", "s": 3}, {"t": "80", "s": 3}, {"t": "0", "s": 3}], [{"t": "하\n이\n닉\n스", "s": 1}, {"t": "8개 지정 모델\n  2HN-1136 , 1138 , 1171 , 1179 ,\n1180 , 1191 , 1193 , 1195", "s": 8}, {"t": "3", "s": 1}, {"t": "off", "s": 3}, {"t": "0", "s": 6}], [{"t": "SP (SPIL)", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "0", "s": 3}, {"t": "20", "s": 3}], [{"t": "SP (SPIL)", "s": 9}, {"t": "2", "s": 1}, {"t": "300", "s": 3}, {"t": "40", "s": 3}, {"t": "0", "s": 3}], [{"t": "SP (SPIL)", "s": 9}, {"t": "3", "s": 1}, {"t": "100000", "s": 3}, {"t": "30", "s": 3}, {"t": "0", "s": 3}], [{"t": "2JD-0247\n(4단자 불량 다량 발생 시 메일 이슈 필수)", "s": 9}, {"t": "1", "s": 1}, {"t": "7", "s": 3}, {"t": "60", "s": 3}, {"t": "5", "s": 3}], [{"t": "2JD-0247\n(4단자 불량 다량 발생 시 메일 이슈 필수)", "s": 9}, {"t": "2", "s": 1}, {"t": "100000", "s": 3}, {"t": "60", "s": 3}, {"t": "0", "s": 3}], [{"t": "4JD-0146\n 4JD-0251", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "25", "s": 3}, {"t": "10", "s": 3}]]}, "OFFSET_4T": {"title": "4단자 오프셋 / 샘플링 기준표", "rows": [[{"t": "4단자 구분", "s": 9}, {"t": "No.", "s": 1}, {"t": "Range", "s": 3}, {"t": "+% offset", "s": 3}, {"t": "+mΩ offset", "s": 3}, {"t": "+sigma", "s": 3}, {"t": "4단자 구분", "s": 9}, {"t": "No.", "s": 1}, {"t": "Range", "s": 3}, {"t": "+% offset", "s": 3}, {"t": "+mΩ offset", "s": 3}], [{"t": "지정 모델 외 나머지 모델\n  Automotive", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "60", "s": 3}, {"t": "10", "s": 3}, {"t": "0", "s": 3}, {"t": "하\n이\n닉\n스", "s": 1}, {"t": "하기 지정모델 외 나머지 양산, 샘플Lot", "s": 8}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "60", "s": 3}, {"t": "10", "s": 3}], [{"t": "지정 모델 외 나머지 모델\n  Automotive", "s": 9}, {"t": "2", "s": 1}, {"t": "100000", "s": 3}, {"t": "60", "s": 3}, {"t": "0", "s": 6}, {"t": "하\n이\n닉\n스", "s": 1}, {"t": "하기 지정모델 외 나머지 양산, 샘플Lot", "s": 8}, {"t": "2", "s": 1}, {"t": "100000", "s": 3}, {"t": "60", "s": 3}, {"t": "0", "s": 3}], [{"t": "출하구분 브로드컴향 전체\n (쿼드 브로드컴 포함)", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "0", "s": 3}, {"t": "20", "s": 3}, {"t": "0", "s": 3}, {"t": "하\n이\n닉\n스", "s": 1}, {"t": "8개 지정 모델\n  2HN-1136 , 1138 , 1171 , 1179 ,\n1180 , 1191 , 1193 , 1195", "s": 8}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "80", "s": 3}, {"t": "10", "s": 3}], [{"t": "출하구분 브로드컴향 전체\n (쿼드 브로드컴 포함)", "s": 9}, {"t": "2", "s": 1}, {"t": "300", "s": 3}, {"t": "40", "s": 3}, {"t": "0", "s": 6}, {"t": "하\n이\n닉\n스", "s": 1}, {"t": "8개 지정 모델\n  2HN-1136 , 1138 , 1171 , 1179 ,\n1180 , 1191 , 1193 , 1195", "s": 8}, {"t": "2", "s": 1}, {"t": "100000", "s": 3}, {"t": "80", "s": 3}, {"t": "0", "s": 3}], [{"t": "출하구분 브로드컴향 전체\n (쿼드 브로드컴 포함)", "s": 9}, {"t": "3", "s": 1}, {"t": "100000", "s": 3}, {"t": "30", "s": 3}, {"t": "0", "s": 6}, {"t": "하\n이\n닉\n스", "s": 1}, {"t": "8개 지정 모델\n  2HN-1136 , 1138 , 1171 , 1179 ,\n1180 , 1191 , 1193 , 1195", "s": 8}, {"t": "3", "s": 1}, {"t": "off", "s": 3}, {"t": "0", "s": 6}], [{"t": "6ST-2001, 2002, 2003\n 6AN-0921, 4ST-2002", "s": 9}, {"t": "1", "s": 1}, {"t": "100000", "s": 3}, {"t": "50", "s": 3}, {"t": "0", "s": 6}, {"t": "SP (SPIL)", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "0", "s": 3}, {"t": "20", "s": 3}], [{"t": "6ST-2001, 2002, 2003\n 6AN-0921, 4ST-2002", "s": 9}, {"t": "2", "s": 1}, {"t": "off", "s": 3}, {"t": "0", "s": 9}, {"t": "SP (SPIL)", "s": 9}, {"t": "2", "s": 1}, {"t": "300", "s": 3}, {"t": "40", "s": 3}, {"t": "0", "s": 3}], [{"t": "삼성 \" SE \"", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "0", "s": 3}, {"t": "20", "s": 3}, {"t": "0", "s": 3}, {"t": "SP (SPIL)", "s": 9}, {"t": "3", "s": 1}, {"t": "100000", "s": 3}, {"t": "30", "s": 3}, {"t": "0", "s": 3}], [{"t": "삼성 \" SE \"", "s": 9}, {"t": "2", "s": 1}, {"t": "100", "s": 3}, {"t": "80", "s": 3}, {"t": "0", "s": 6}, {"t": "2JD-0247\n(4단자 불량 다량 발생 시 메일 이슈 필수)", "s": 9}, {"t": "1", "s": 1}, {"t": "7", "s": 3}, {"t": "60", "s": 3}, {"t": "5", "s": 3}], [{"t": "삼성 \" SE \"", "s": 9}, {"t": "3", "s": 1}, {"t": "500", "s": 3}, {"t": "50", "s": 3}, {"t": "0", "s": 6}, {"t": "2JD-0247\n(4단자 불량 다량 발생 시 메일 이슈 필수)", "s": 9}, {"t": "2", "s": 1}, {"t": "100000", "s": 3}, {"t": "60", "s": 3}, {"t": "0", "s": 3}], [{"t": "삼성 \" SE \"", "s": 9}, {"t": "4", "s": 1}, {"t": "1000", "s": 3}, {"t": "0", "s": 6}, {"t": "5", "s": 3}, {"t": "4JD-0146\n 4JD-0251", "s": 9}, {"t": "1", "s": 1}, {"t": "30", "s": 3}, {"t": "25", "s": 3}, {"t": "10", "s": 3}]]}, "FEEDBACK": {"title": "불량현상 · MES 코드 · 입력 문구 (피드백)", "rows": [[{"t": "불량현상", "s": 1}, {"t": "MES 단일 불량명", "s": 1}, {"t": "코드", "s": 1}, {"t": "입력 내용 (복붙)", "s": 1}], [{"t": "불량현상", "s": 1}, {"t": "mes단일 불량명", "s": 1}, {"t": "코드", "s": 1}, {"t": "입력 내용 (복붙)", "s": 1}], [{"t": "상판 단자 산화/얼룩", "s": 1}, {"t": "표면산화얼룩", "s": 1}, {"t": "669", "s": 1}, {"t": "전공정 하판 도금 불량;자주검사_정상진행", "s": 1}], [{"t": "상판 단자 산화/얼룩", "s": 1}, {"t": "표면산화얼룩", "s": 1}, {"t": "669", "s": 1}, {"t": "전공정 상판 도금 불량;자주검사_정상진행", "s": 1}], [{"t": "전공정 SR찍힘", "s": 1}, {"t": "Cu 찍힘", "s": 1}, {"t": "137", "s": 1}, {"t": "전공정 SR 찍힘;자주검사_배열 몇번_정상진행", "s": 1}], [{"t": "전공정 단자찍힘", "s": 1}, {"t": "Cu 찍힘", "s": 1}, {"t": "137", "s": 1}, {"t": "전공정 단자 찍힘;자주검사_배열 몇번_정상진행", "s": 1}], [{"t": "전공정 눌림", "s": 1}, {"t": "SR눌림", "s": 1}, {"t": "180", "s": 1}, {"t": "전공정 기판 눌림;자주검사_배열 몇번_정상진행", "s": 1}], [{"t": "스크래치", "s": 1}, {"t": "전상처", "s": 1}, {"t": "197", "s": 1}, {"t": "전공정 기판 스크래치;자주검사_정상진행", "s": 1}]]}};
+let currentSheetKey = 'DDE_2T';
+
+function setSheetView(key, btn) {
+  currentSheetKey = key;
+  Object.keys(EXCEL_SHEETS).forEach(k => {
+    const el = document.getElementById('sheetBtn_' + k);
+    if (el) el.classList.remove('btn-primary');
+  });
+  if (btn) btn.classList.add('btn-primary');
+  }
+
+function renderExcelSheetView() {
+  const sheet = EXCEL_SHEETS[currentSheetKey];
+  const wrap = document.getElementById('excelSheetTableWrap');
+  const cap = document.getElementById('excelSheetCaption');
+  const q = (document.getElementById('excelSheetSearch')?.value || '').trim().toUpperCase();
+  if (!sheet || !wrap) return;
+  if (cap) cap.textContent = sheet.title;
+
+  let htmlStr = '<table class="excel-table" style="border-collapse:collapse;">';
+  sheet.rows.forEach((segs, rIdx) => {
+    const rowText = segs.map(s => s.t).join(' ').toUpperCase();
+    const isHeaderRow = (currentSheetKey === 'FEEDBACK' && rIdx === 0) ||
+                        (currentSheetKey !== 'FEEDBACK' && rIdx === 0);
+    if (q && !isHeaderRow && !rowText.includes(q)) return;
+
+    htmlStr += '<tr>';
+    segs.forEach(seg => {
+      const txt = seg.t || '';
+      const spanAttr = seg.s > 1 ? ` colspan="${seg.s}"` : '';
+      const hit = q && txt && txt.toUpperCase().includes(q);
+      const bg = isHeaderRow ? '#e2e8f0' : (hit ? '#fef08a' : (txt ? '#ffffff' : '#f8fafc'));
+      const fw = isHeaderRow || hit ? '800' : '500';
+      const cellTag = isHeaderRow ? 'th' : 'td';
+      const canCopyFeedback = currentSheetKey === 'FEEDBACK' && rIdx > 0 && txt.includes(';');
+      const copyAttr = canCopyFeedback
+        ? ` onclick="copyText('${escapeJs(txt)}', '피드백 문구 복사됨')" title="클릭하여 복사" style="cursor:pointer; background:${bg}; font-weight:${fw}; padding:5px 7px; border:1px solid #cbd5e1; white-space:pre-line; font-size:11px; line-height:1.35;"`
+        : ` style="background:${bg}; font-weight:${fw}; padding:5px 7px; border:1px solid #cbd5e1; white-space:pre-line; font-size:11px; line-height:1.35;"`;
+      htmlStr += `<${cellTag}${spanAttr}${copyAttr}>${escapeHtml(txt)}</${cellTag}>`;
+    });
+    htmlStr += '</tr>';
+  });
+  htmlStr += '</table>';
+  wrap.innerHTML = htmlStr;
 }
 
 function escapeHtml(str) {
