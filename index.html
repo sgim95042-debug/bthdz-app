@@ -2783,7 +2783,11 @@ function applyLogEntryToDefectForm(entry) {
   if (entry.worker) document.getElementById('defLastWorker').value = entry.worker;
   if (entry.loadCnt) document.getElementById('defLoad').value = entry.loadCnt;
   if (entry.freq) document.getElementById('defFreq').value = entry.freq;
-  if (entry.setter) document.getElementById('defSetter').value = entry.setter;
+  if (entry.setter && String(entry.setter).trim()) {
+    document.getElementById('defSetter').value = entry.setter;
+    const firstLotEl = document.getElementById('defFirstLot');
+    if (firstLotEl) firstLotEl.value = '첫로트';
+  }
   setDefectNowTime();
   return grp;
 }
