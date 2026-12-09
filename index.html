@@ -1185,61 +1185,57 @@ function isEquipOrQtyToken(val) {
   return false;
 }
 
-function isStrongLotToken(val) {
+function isLotByAnyVendor(val) {
   const raw = String(val || '').trim();
   const s = raw.split('/')[0].trim();
   if (!s || s.length < 4) return false;
   if (isClientToken(s) || isEquipOrQtyToken(s)) return false;
 
-  // 1) KCC 로트: B로 시작 + 숫자 + 하이픈 (예: B90313-03-01, B92721-01-0000-01)
+  // 슬래시(/)로 묶인 복수 로트
+  if (raw.includes('/') && raw.split('/').filter(Boolean).length >= 2) return true;
+
+  // KCC 로트: B + 숫자 + 하이픈, 또는 -0000-
   if (/^B\d{4,6}-\d{1,4}(?:-\d{1,4})*$/i.test(s)) return true;
   if (s.includes('-0000-')) return true;
 
-  // 2) 대덕(DDE) 로트 / Q오더 (예: Q0741700002S, 1352392-0006S, 13523920006S)
-  if (/^Q[A-Za-z0-9_-]{4,}$/i.test(s) && /\d/.test(s)) return true;
-  if (/^\d{6,7}-\d{3,5}[A-Za-z0-9]*$/i.test(s)) return true;
-  if (/^\d{10,}[A-Za-z0-9]*$/i.test(s)) return true;
+  // 대덕(DDE) 로트: Q오더(Q...S 또는 Q+숫자6자리이상), 숫자6~7자리-숫자3~5자리+선택영문, 10자리이상 숫자+선택영문
+  if (/^Q[A-Za-z0-9_-]{5,}$/i.test(s) && /\d{4,}/.test(s)) return true;
+  if (/^\d{6,8}-\d{3,5}[A-Za-z0-9]*$/i.test(s)) return true;
+  if (/^\d{9,}[A-Za-z0-9]*$/i.test(s)) return true;
 
-  // 3) 해성디에스(해성) 로트 모든 패턴:
-  // - 5자리 이상 숫자 + 영문 1~3자리 (예: 65123A, 240912B, 123456AB)
-  // - 영문 1~4자리 + 숫자 5자리 이상 + 선택적 영문/하이픈 (예: H24091201, HS240912A, M123456-01, L241015001)
-  // - 숫자 4~6자리 + 하이픈 + 영문/숫자 조합(예: 240912-01, 240912-A1, 65432-01-01) 단, 앞자리 1자리+영문인 모델명(2HN-1204) 제외
-  // - 슬래시(/)로 묶인 복수 로트
+  // 해성 로트: 숫자 5자리 이상 + 영문 1~4자리(예: 65123A), 영문 1~3자리 + 숫자 6자리 이상, 숫자 5~8자리-영문/숫자
   if (/^\d{5,}[A-Za-z]{1,4}\d*$/i.test(s)) return true;
-  if (/^[A-Za-z]{1,4}\d{5,}[A-Za-z0-9_-]*$/i.test(s)) return true;
-  if (/^\d{4,8}-[A-Za-z0-9]{1,6}(?:-[A-Za-z0-9]{1,6})*$/i.test(s)) return true;
-  if (/^[A-Za-z0-9]{2,6}-\d{4,8}(?:-[A-Za-z0-9]{1,6})*$/i.test(s) && !/^\d[A-Za-z]{1,3}-\d{3,5}$/i.test(s)) return true;
-  if (raw.includes('/') && raw.split('/').filter(Boolean).length >= 2) return true;
+  if (/^[A-Za-z]{1,3}\d{6,}[A-Za-z0-9_-]*$/i.test(s)) return true;
+  if (/^\d{5,8}-[A-Za-z0-9]{1,6}(?:-[A-Za-z0-9]{1,6})*$/i.test(s)) return true;
 
-  return false;
-}
-
-function isLikelyLotToken(val) {
-  const raw = String(val || '').trim();
-  const s = raw.split('/')[0].trim();
-  if (!s || s.length < 4) return false;
-  if (isClientToken(s) || isEquipOrQtyToken(s)) return false;
-
-  // 모델명 전용 패턴 보호:
-  // - 숫자1자리 + 영문1~3자리 + 선택적 하이픈+숫자 (예: 2HN-1204, 4HN, 6Layer, 4L-0123)
-  if (/^\d[A-Za-z]{1,3}(?:-\d{2,5})?$/i.test(s)) return false;
-
-  if (isStrongLotToken(raw)) return true;
-
-  // 영문+숫자 혼합 7자리 이상이면서 숫자가 4개 이상 연속 포함된 경우 로트 취급
-  if (/^[A-Za-z0-9_-]{7,}$/.test(s) && /\d{4,}/.test(s)) return true;
-  // 하이픈 2개 이상 포함 (예: A12-34-56)
+  // 하이픈 2개 이상 조합
   if (/^[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+$/.test(s)) return true;
 
   return false;
 }
 
-function isLikelyModelToken(val) {
+function isModelByAnyVendor(val) {
   const s = String(val || '').trim();
   if (!s || s.length < 2) return false;
   if (isClientToken(s) || isEquipOrQtyToken(s)) return false;
-  if (isStrongLotToken(s) || isLikelyLotToken(s)) return false;
+  if (isLotByAnyVendor(s)) return false;
   return /[A-Za-z0-9가-힣]/.test(s) && !/^\d+$/.test(s);
+}
+
+function isHaesungModelLike(val) {
+  return isModelByAnyVendor(val);
+}
+
+function isStrongLotToken(val) {
+  return isLotByAnyVendor(val);
+}
+
+function isLikelyLotToken(val) {
+  return isLotByAnyVendor(val);
+}
+
+function isLikelyModelToken(val) {
+  return isModelByAnyVendor(val);
 }
 
 function isNonModelText(val) {
@@ -1280,58 +1276,21 @@ function pickModelAndLotFromCells(cells, excludeSet = new Set()) {
     .map(c => String(c || '').trim())
     .filter(v => v && !excludeSet.has(v) && !isClientToken(v) && !isEquipOrQtyToken(v));
 
-  // 1) 강한 로트 토큰 먼저 찾기
   for (const v of cleaned) {
-    if (isStrongLotToken(v)) {
+    if (!lot && isLotByAnyVendor(v)) {
       lot = v.split('/')[0].trim();
-      break;
     }
   }
 
-  // 2) 일반 로트 후보 찾기
-  if (!lot) {
-    for (const v of cleaned) {
-      if (isLikelyLotToken(v)) {
-        lot = v.split('/')[0].trim();
-        break;
-      }
-    }
-  }
-
-  // 3) 모델명 찾기 (로트와 다른 셀)
   for (const v of cleaned) {
-    if (v === lot || v.split('/')[0].trim() === lot) continue;
-    if (!isStrongLotToken(v) && isLikelyModelToken(v)) {
+    if (!model && v !== lot && v.split('/')[0].trim() !== lot && isModelByAnyVendor(v)) {
       model = v;
-      break;
     }
-  }
-
-  // 4) 후보가 2개 이상인데 lot이 여전히 비어 있으면:
-  //    숫자가 많은 토큰을 lot으로, 나머지를 model로 배정
-  if (!lot && cleaned.length >= 2) {
-    const scored = cleaned.map(v => ({
-      raw: v,
-      lotPart: v.split('/')[0].trim(),
-      digits: (v.match(/\d/g) || []).length,
-      len: v.length
-    }));
-    scored.sort((a, b) => (b.digits - a.digits) || (b.len - a.len));
-    if (scored[0].digits >= 3) {
-      lot = scored[0].lotPart;
-      const other = scored.slice(1).find(x => x.raw !== scored[0].raw && !isStrongLotToken(x.raw));
-      if (!model && other) model = other.raw;
-    }
-  }
-
-  // 5) lot은 찾았는데 model이 아직 없고, 남은 후보 중 순수 숫자가 아닌 값이 있으면 model로 사용
-  if (!model && lot) {
-    const rem = cleaned.find(v => v !== lot && v.split('/')[0].trim() !== lot && !/^\d+$/.test(v));
-    if (rem) model = rem;
   }
 
   return { model, lot };
 }
+
 function extractRowQuickInfo(r, rowIdx) {
   const rows = Array.isArray(rawExcelRows) ? rawExcelRows : [];
   const currRow = Array.isArray(r) ? r : [];
@@ -1341,30 +1300,43 @@ function extractRowQuickInfo(r, rowIdx) {
   let model = '';
   let lot = '';
 
-  // 1) 헤더 열이 명확할 때 해당 열 우선 읽기 (단, 셀이 비어 있으면 병합셀로 간주)
+  // 1) 헤더 열이 명확할 때 각 컬럼의 값을 역할(모델 vs 로트)에 맞춰 정확히 배치
   if (cols.headerRow !== -1 && rowIdx > cols.headerRow) {
     if (cols.clientCol !== -1 && currRow[cols.clientCol]) {
       client = normalizeClientLabel(currRow[cols.clientCol]);
     }
     if (cols.modelCol !== -1 && currRow[cols.modelCol]) {
       const mv = String(currRow[cols.modelCol]).trim();
-      if (mv && !isNonModelText(mv)) model = mv;
+      if (mv && !isNonModelText(mv)) {
+        if (isLotByAnyVendor(mv) && !isModelByAnyVendor(mv)) {
+          if (!lot) lot = mv.split('/')[0].trim();
+        } else {
+          model = mv;
+        }
+      }
     }
     if (cols.lotCol !== -1 && currRow[cols.lotCol]) {
       const lv = String(currRow[cols.lotCol]).split('/')[0].trim();
-      if (lv && !isNonModelText(lv)) lot = lv;
+      if (lv && !isNonModelText(lv)) {
+        if (isModelByAnyVendor(lv) && !isLotByAnyVendor(lv)) {
+          if (!model) model = lv;
+        } else {
+          lot = lv;
+        }
+      }
     }
   }
 
-  // 2) 현재 행에서 고객사·로트·모델명 직접 탐색
+  // 2) 행 내 고객사 확인
   for (const cell of currRow) {
     const v = String(cell || '').trim();
-    if (!v) continue;
     if (!client && isClientToken(v)) {
       client = normalizeClientLabel(v);
+      break;
     }
   }
 
+  // 3) 현재 행에서 비어있는 model / lot 채우기
   if (!model || !lot) {
     const exclude = new Set([model, lot].filter(Boolean));
     const picked = pickModelAndLotFromCells(currRow, exclude);
@@ -1372,7 +1344,7 @@ function extractRowQuickInfo(r, rowIdx) {
     if (!lot && picked.lot) lot = picked.lot;
   }
 
-  // 3) 위쪽 행에서 병합셀(고객사, 모델명, 또는 동일 행 로트 보완) 탐색
+  // 4) 위쪽 행에서 고객사 및 병합셀 모델명 보완
   if (!client) {
     for (let k = rowIdx - 1; k >= 0; k--) {
       const row = rows[k] || [];
@@ -1387,7 +1359,6 @@ function extractRowQuickInfo(r, rowIdx) {
     }
   }
 
-  // 현재 행에 model이 비어 있으면 같은 고객사 구간의 위쪽 행에서 모델명 찾기
   if (!model) {
     for (let k = rowIdx - 1; k >= 0; k--) {
       const row = rows[k] || [];
@@ -1403,7 +1374,7 @@ function extractRowQuickInfo(r, rowIdx) {
 
       if (cols.modelCol !== -1 && row[cols.modelCol]) {
         const mv = String(row[cols.modelCol]).trim();
-        if (mv && !isNonModelText(mv) && mv !== lot) {
+        if (mv && !isNonModelText(mv) && isModelByAnyVendor(mv) && mv !== lot) {
           model = mv;
           break;
         }
@@ -1417,12 +1388,7 @@ function extractRowQuickInfo(r, rowIdx) {
     }
   }
 
-  // 4) 최종 방어: model과 lot이 똑같으면 model 비움, 반대로 lot이 비고 model에 로트형 문자열만 있다면 lot으로 승격
   if (model && lot && model === lot) {
-    model = '';
-  }
-  if (!lot && model && (isStrongLotToken(model) || isLikelyLotToken(model))) {
-    lot = model.split('/')[0].trim();
     model = '';
   }
 
