@@ -1467,7 +1467,7 @@ function renderRawPasteGrid() {
     return;
   }
 
-  const limitRows = matched.slice(0, 300);
+  const limitRows = matched;
   tbody.innerHTML = limitRows.map(({ r, idx }) => {
     const info = extractRowQuickInfo(r, idx);
     const hasAction = Boolean(info.lot || info.model);
