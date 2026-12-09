@@ -807,7 +807,7 @@
         </div>
         <div class="form-group">
           <label>불량유형</label>
-          <select id="defType">
+          <select id="defType" onchange="syncActionDoneByDefectType(this.value)">
             <option value="핀덴트">핀덴트</option>
             <option value="핀마크">핀마크</option>
             <option value="찍힘/눌림">찍힘/눌림</option>
@@ -2769,6 +2769,14 @@ function autoDetectDefectRoom(eq) {
   else if (v.startsWith('3-')) document.getElementById('defRoom').value = '3';
 }
 
+function syncActionDoneByDefectType(val) {
+  const actionDoneEl = document.getElementById('defActionDone');
+  if (!actionDoneEl) return;
+  if (String(val || '').trim() === '정상') {
+    actionDoneEl.value = '정상';
+  }
+}
+
 function syncFirstLotBySetter(val) {
   const firstLotEl = document.getElementById('defFirstLot');
   if (!firstLotEl) return;
@@ -2788,7 +2796,12 @@ function applyLogEntryToDefectForm(entry) {
   if (entry.room) document.getElementById('defRoom').value = entry.room;
   if (entry.shift) document.getElementById('defShift').value = entry.shift;
   if (entry.checker) document.getElementById('defChecker').value = entry.checker;
-  if (entry.worker) document.getElementById('defLastWorker').value = entry.worker;
+  const workerVal = entry.worker ? String(entry.worker).trim() : '';
+  if (workerVal === '검사전') {
+    document.getElementById('defLastWorker').value = '검사전';
+  } else if (workerVal) {
+    document.getElementById('defLastWorker').value = workerVal;
+  }
   if (entry.loadCnt) document.getElementById('defLoad').value = entry.loadCnt;
   if (entry.freq) document.getElementById('defFreq').value = entry.freq;
   const setterVal = entry.setter ? String(entry.setter).trim() : '';
@@ -2851,7 +2864,11 @@ function saveDefectEntry() {
   const receiver = document.getElementById('defReceiver').value.trim();
   const loadCnt = document.getElementById('defLoad').value.trim();
   const freq = document.getElementById('defFreq').value;
-  const actionDone = document.getElementById('defActionDone').value;
+  const actionDoneEl = document.getElementById('defActionDone');
+  if (defectType === '정상' && actionDoneEl) {
+    actionDoneEl.value = '정상';
+  }
+  const actionDone = actionDoneEl ? actionDoneEl.value : '정상';
   const shuttle1 = document.getElementById('defShuttle1').value.trim();
   const shuttle2 = document.getElementById('defShuttle2').value.trim();
   const actionDetail = document.getElementById('defActionDetail').value.trim();
