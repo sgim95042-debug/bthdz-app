@@ -1134,6 +1134,23 @@ function normalizeClientLabel(val) {
   return s;
 }
 
+function isStrongLotToken(val) {
+  const s = String(val || '').split('/')[0].trim();
+  if (!s || s.length < 4) return false;
+  if (/^[1-4Y]-?\d+(\s+\d+\(\d+\))?$/i.test(s)) return false;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return false;
+  if (/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)) return false;
+  if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG|초물|검사전|본설비|비가동|재검|마감|[1-4]룸)$/i.test(s)) return false;
+  if (/^\d{5,}[A-Za-z]$/.test(s)) return false;
+  // KCC 로트: B로 시작하고 숫자+하이픈 조합(예: B90313-03-01, B92721-01-0000-01)
+  if (/^B\d{4,6}-\d{1,4}(?:-\d{1,4})*$/i.test(s)) return true;
+  if (s.includes('-0000-')) return true;
+  // Q오더 / 대덕 로트: Q로 시작하거나 긴 숫자+영문 조합(예: Q0741700002S, 1352392-0006S)
+  if (/^Q[A-Za-z0-9_-]{4,}$/i.test(s) && /\d/.test(s)) return true;
+  if (/^\d{6,}[A-Za-z0-9_-]*$/.test(s) && /\d/.test(s)) return true;
+  return false;
+}
+
 function isLikelyLotToken(val) {
   const s = String(val || '').split('/')[0].trim();
   if (!s || s.length < 3) return false;
@@ -1141,13 +1158,11 @@ function isLikelyLotToken(val) {
   if (/^\d{4}-\d{2}-\d{2}/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return false;
   if (/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)) return false;
   if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG|초물|검사전|본설비|비가동|재검|마감|[1-4]룸)$/i.test(s)) return false;
-  // 숫자 5자리 이상 + 끝 알파벳 1글자(예: 075257F)는 모델명/품번 패턴이므로 로트에서 제외
   if (/^\d{5,}[A-Za-z]$/.test(s)) return false;
-  if (s.includes('-0000-')) return true;
-  if (/^Q[A-Za-z0-9_-]{2,}$/i.test(s) && /\d/.test(s)) return true;
-  if (/^[A-Za-z][A-Za-z0-9_-]{2,}$/.test(s) && /\d/.test(s)) return true;
-  if (/^[A-Za-z0-9]{2,12}-[A-Za-z0-9_-]{1,}$/.test(s) && /\d/.test(s)) return true;
-  if (/^\d{5,}[A-Za-z0-9_-]*$/.test(s)) return true;
+  // 2HN-1204 같은 모델명 패턴(앞자리 숫자+영문 1~3글자 + '-' + 3~5자리 숫자)은 모델명으로 취급
+  if (/^\d[A-Za-z]{1,3}-\d{3,5}$/i.test(s)) return false;
+  if (isStrongLotToken(s)) return true;
+  if (/^[A-Za-z]{1,3}\d{4,}[A-Za-z0-9_-]*$/.test(s)) return true;
   return false;
 }
 
@@ -1284,7 +1299,9 @@ function parsePastedReport() {
       }
     }
 
-    for (const rawLot of lotCandidates) {
+    const strongCands = lotCandidates.filter(c => isStrongLotToken(c));
+    const effectiveLotCands = strongCands.length > 0 ? strongCands : lotCandidates;
+    for (const rawLot of effectiveLotCands) {
       const parts = String(rawLot).split('/').map(p => p.trim()).filter(Boolean);
       for (const part of parts) {
         const formattedLot = normalizeLotNumber(part, resolvedClient);
