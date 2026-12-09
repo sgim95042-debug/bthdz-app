@@ -566,7 +566,8 @@
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
           <button class="btn btn-sm" onclick="lockNow()">🔒 잠금</button>
           <button class="btn btn-sm" onclick="changePin()">🔑 PIN변경</button>
-          <button class="btn btn-danger btn-sm" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
+          <button class="btn btn-danger btn-sm" onclick="requestResetLogs()">🗑️ 일지 초기화</button>
+          <button class="btn btn-danger btn-sm" onclick="requestResetEquip()">🗑️ 설비 초기화</button>
         </div>
       </div>
       <div class="file-drop-box" style="border-color:#059669; background:#ecfdf5;">
@@ -732,7 +733,7 @@
         <span class="card-title">📑 작성된 일지 표 (<span id="logCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
           <button class="btn btn-success btn-sm" onclick="copyAllLogsTSV()">📊 전체 일지 엑셀 복사</button>
-          <button class="btn btn-danger btn-sm" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
+          <button class="btn btn-danger btn-sm" onclick="requestResetLogs()">🗑️ 일지 초기화</button>
         </div>
       </div>
       <div style="font-size:11px; color:#64748b; margin-bottom:6px;">
@@ -1051,7 +1052,7 @@
       <button type="button" class="brush-btn st-초물대기" data-brush="초물대기" onclick="selectBrush('초물대기', this)">초물대기</button>
       <button type="button" class="brush-btn st-마감" data-brush="마감" onclick="selectBrush('마감', this)">마감</button>
       <button type="button" class="brush-btn" data-brush="" onclick="selectBrush('', this)">⬜ 빈칸(못봄)</button>
-      <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
+      <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="requestResetEquip()">🗑️ 설비 초기화</button>
     </div>
 
     <div class="card">
@@ -1371,7 +1372,7 @@ function changePin() {
 }
 
 function cancelPinAction() {
-  if (pinMode === 'CHANGE_OLD' || pinMode === 'CHANGE_NEW_1' || pinMode === 'CHANGE_NEW_2' || pinMode === 'VERIFY_RESET_ALL') {
+  if (pinMode === 'CHANGE_OLD' || pinMode === 'CHANGE_NEW_1' || pinMode === 'CHANGE_NEW_2' || pinMode === 'VERIFY_RESET_LOGS' || pinMode === 'VERIFY_RESET_EQUIP') {
     unlockApp();
     showToast('취소되었습니다.');
   }
@@ -1455,13 +1456,24 @@ function handlePinComplete() {
     return;
   }
 
-  if (pinMode === 'VERIFY_RESET_ALL') {
+  if (pinMode === 'VERIFY_RESET_LOGS') {
     if (code === saved) {
-      executeResetAllData();
+      executeResetLogs();
     } else {
       resetPinField(false);
       triggerHaptic([35, 45, 35]);
-      setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 PIN을 입력하세요.', 'PIN이 일치하지 않습니다.', true);
+      setPinPrompt('🔐 일지 초기화 PIN 확인', '작성된 일지를 초기화하려면 PIN을 입력하세요.', 'PIN이 일치하지 않습니다.', true);
+    }
+    return;
+  }
+
+  if (pinMode === 'VERIFY_RESET_EQUIP') {
+    if (code === saved) {
+      executeResetEquip();
+    } else {
+      resetPinField(false);
+      triggerHaptic([35, 45, 35]);
+      setPinPrompt('🔐 설비 초기화 PIN 확인', '설비현황 체크 내역을 초기화하려면 PIN을 입력하세요.', 'PIN이 일치하지 않습니다.', true);
     }
   }
 }
@@ -1501,38 +1513,61 @@ function initPinGate() {
   }
 }
 
-function requestResetAllData() {
+function requestResetLogs() {
   openConfirmModal(
-    '🗑️ 일지 · 설비 전체 초기화',
-    '작성된 일지와 설비현황 체크 내역을 모두 초기화하시겠습니까?',
+    '🗑️ 일지 초기화',
+    '작성된 일지만 초기화합니다. 체크해 둔 설비현황은 그대로 유지됩니다. 계속하시겠습니까?',
     () => {
       if (!hasSavedPin()) {
-        executeResetAllData();
+        executeResetLogs();
         return;
       }
-      pinMode = 'VERIFY_RESET_ALL';
+      pinMode = 'VERIFY_RESET_LOGS';
       resetPinField(false);
-      setPinPrompt('🔐 초기화 PIN 확인', '일지·설비를 전체 초기화하려면 PIN을 입력하세요.', '', true);
+      setPinPrompt('🔐 일지 초기화 PIN 확인', '작성된 일지를 초기화하려면 PIN을 입력하세요.', '', true);
       document.getElementById('pinLockScreen').style.display = 'flex';
       document.getElementById('appContent').classList.add('locked');
     }
   );
 }
 
-function executeResetAllData() {
+function executeResetLogs() {
   logEntries = [];
-  equipStatus = {};
   localStorage.removeItem('bbt_log_entries');
-  localStorage.removeItem('bbt_equip_status');
   localStorage.removeItem(LOG_ANCHOR_DATE_KEY);
   const freshToday = syncLogAnchorDate(true);
   const logDateEl = document.getElementById('logDate');
   if (logDateEl) logDateEl.value = freshToday;
   renderLogs();
+  unlockApp();
+  showToast('일지가 초기화되었습니다. (설비현황 유지됨)');
+}
+
+function requestResetEquip() {
+  openConfirmModal(
+    '🗑️ 설비 초기화',
+    '체크해 둔 설비현황만 초기화합니다. 작성된 일지는 그대로 유지됩니다. 계속하시겠습니까?',
+    () => {
+      if (!hasSavedPin()) {
+        executeResetEquip();
+        return;
+      }
+      pinMode = 'VERIFY_RESET_EQUIP';
+      resetPinField(false);
+      setPinPrompt('🔐 설비 초기화 PIN 확인', '설비현황 체크 내역을 초기화하려면 PIN을 입력하세요.', '', true);
+      document.getElementById('pinLockScreen').style.display = 'flex';
+      document.getElementById('appContent').classList.add('locked');
+    }
+  );
+}
+
+function executeResetEquip() {
+  equipStatus = {};
+  localStorage.removeItem('bbt_equip_status');
   renderAllEquipGrids();
   renderHandover();
   unlockApp();
-  showToast('일지와 설비현황이 모두 초기화되었습니다.');
+  showToast('설비현황이 초기화되었습니다. (일지 유지됨)');
 }
 
 // 업무보고 붙여넣기 파싱 및 검색
