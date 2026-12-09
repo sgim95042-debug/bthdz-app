@@ -700,13 +700,11 @@
             <button type="button" class="chip" onclick="selectJigValue('리드코리아')">리드코리아</button>
             <button type="button" class="chip" onclick="selectJigValue('씨앤비')">씨앤비</button>
           </div>
-          <div id="recentJigs" class="chip-row"></div>
-        </div>
+                  </div>
         <div class="form-group" style="grid-column: span 2;">
           <label>셋팅자 (직접 입력)</label>
           <input type="text" id="logSetter" placeholder="셋팅자 이름 직접 입력">
-          <div id="recentSetters" class="chip-row"></div>
-        </div>
+                  </div>
         <div class="form-group">
           <label>확인자</label>
           <input type="text" id="logChecker" value="김소연">
@@ -2136,11 +2134,7 @@ function saveLogEntry() {
   });
   localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
 
-  if (setter) {
-    recentSetters = [setter, ...recentSetters.filter(s => s !== setter)].slice(0, 8);
-    localStorage.setItem('bbt_recent_setters', JSON.stringify(recentSetters));
-    renderRecentSetters();
-  }
+
   if (client) {
     const defaults = ['KCC', 'DDE', '해성'];
     if (!defaults.includes(client)) {
@@ -2149,11 +2143,7 @@ function saveLogEntry() {
       renderRecentClients();
     }
   }
-  if (jig) {
-    recentJigs = [jig, ...recentJigs.filter(j => j !== jig)].slice(0, 6);
-    localStorage.setItem('bbt_recent_jigs', JSON.stringify(recentJigs));
-    renderRecentJigs();
-  }
+
 
   if (equip) {
     equipStatus[equip] = '본설비';
@@ -2169,12 +2159,6 @@ function saveLogEntry() {
   showToast(equip ? `일지 저장 완료! (${equip} → 본설비 자동반영)` : '일지가 저장되었습니다.');
 }
 
-function renderRecentSetters() {
-  const el = document.getElementById('recentSetters');
-  el.innerHTML = recentSetters.map(name =>
-    `<button type="button" class="chip" onclick="document.getElementById('logSetter').value='${escapeJs(name)}'">${escapeHtml(name)}</button>`
-  ).join('');
-}
 
 function selectJigValue(name) {
   const inp = document.getElementById('logJig');
@@ -2200,12 +2184,6 @@ function renderRecentClients() {
   ).join('');
 }
 
-function renderRecentJigs() {
-  const el = document.getElementById('recentJigs');
-  el.innerHTML = recentJigs.map(name =>
-    `<button type="button" class="chip" onclick="document.getElementById('logJig').value='${escapeJs(name)}'">${escapeHtml(name)}</button>`
-  ).join('');
-}
 
 function updateLogCell(id, field, value) {
   const target = logEntries.find(x => x.id === id);
@@ -2429,9 +2407,7 @@ function startApp() {
     renderRawPasteGrid();
   } catch (e) {}
   try { renderReportList(); } catch (e) {}
-  try { renderRecentSetters(); } catch (e) {}
   try { renderRecentClients(); } catch (e) {}
-  try { renderRecentJigs(); } catch (e) {}
   try { renderLogs(); } catch (e) {}
   try { renderAllEquipGrids(); } catch (e) {}
 }
