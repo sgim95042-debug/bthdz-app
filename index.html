@@ -1276,83 +1276,95 @@ function detectHeaderColumns(rows) {
 function pickModelAndLotFromCells(cells, excludeSet = new Set()) {
   let model = '';
   let lot = '';
-  const cleaned = cells
+  const cleaned = (Array.isArray(cells) ? cells : [])
     .map(c => String(c || '').trim())
     .filter(v => v && !excludeSet.has(v) && !isClientToken(v) && !isEquipOrQtyToken(v));
 
-  // 1단계: 명확한 로트 토큰 우선 확보
+  // 1) 강한 로트 토큰 먼저 찾기
   for (const v of cleaned) {
-    if (isStrongLotToken(v) || isLikelyLotToken(v)) {
+    if (isStrongLotToken(v)) {
       lot = v.split('/')[0].trim();
       break;
     }
   }
 
-  // 2단계: 로트가 아닌 항목 중 모델명 확보
+  // 2) 일반 로트 후보 찾기
+  if (!lot) {
+    for (const v of cleaned) {
+      if (isLikelyLotToken(v)) {
+        lot = v.split('/')[0].trim();
+        break;
+      }
+    }
+  }
+
+  // 3) 모델명 찾기 (로트와 다른 셀)
   for (const v of cleaned) {
     if (v === lot || v.split('/')[0].trim() === lot) continue;
-    if (!isStrongLotToken(v) && !isLikelyLotToken(v) && isLikelyModelToken(v)) {
+    if (!isStrongLotToken(v) && isLikelyModelToken(v)) {
       model = v;
       break;
     }
   }
 
-  // 3단계: 만약 같은 행에 유효 후보가 2개 있는데 둘 다 모델처럼 판별되어 lot이 비었다면,
-  // 숫자 비율이 더 높거나 길이가 긴 쪽을 lot, 나머지 쪽을 model로 자동 배정
+  // 4) 후보가 2개 이상인데 lot이 여전히 비어 있으면:
+  //    숫자가 많은 토큰을 lot으로, 나머지를 model로 배정
   if (!lot && cleaned.length >= 2) {
-    const cands = cleaned.filter(v => v !== model);
-    if (cands.length > 0) {
-      if (!model) {
-        model = cleaned[0];
-        lot = cleaned[1].split('/')[0].trim();
-      } else {
-        const digitScore = (str) => (str.match(/\d/g) || []).length;
-        const first = model;
-        const second = cands[0];
-        if (digitScore(first) > digitScore(second) && digitScore(first) >= 4) {
-          lot = first.split('/')[0].trim();
-          model = second;
-        } else {
-          lot = second.split('/')[0].trim();
-        }
-      }
+    const scored = cleaned.map(v => ({
+      raw: v,
+      lotPart: v.split('/')[0].trim(),
+      digits: (v.match(/\d/g) || []).length,
+      len: v.length
+    }));
+    scored.sort((a, b) => (b.digits - a.digits) || (b.len - a.len));
+    if (scored[0].digits >= 3) {
+      lot = scored[0].lotPart;
+      const other = scored.slice(1).find(x => x.raw !== scored[0].raw && !isStrongLotToken(x.raw));
+      if (!model && other) model = other.raw;
     }
+  }
+
+  // 5) lot은 찾았는데 model이 아직 없고, 남은 후보 중 순수 숫자가 아닌 값이 있으면 model로 사용
+  if (!model && lot) {
+    const rem = cleaned.find(v => v !== lot && v.split('/')[0].trim() !== lot && !/^\d+$/.test(v));
+    if (rem) model = rem;
   }
 
   return { model, lot };
 }
-
 function extractRowQuickInfo(r, rowIdx) {
+  const rows = Array.isArray(rawExcelRows) ? rawExcelRows : [];
+  const currRow = Array.isArray(r) ? r : [];
+  const cols = detectHeaderColumns(rows);
+
   let client = '';
   let model = '';
   let lot = '';
 
-  const cols = detectHeaderColumns(rawExcelRows || []);
-  const currRow = Array.isArray(r) ? r : [];
-
+  // 1) 헤더 열이 명확할 때 해당 열 우선 읽기 (단, 셀이 비어 있으면 병합셀로 간주)
   if (cols.headerRow !== -1 && rowIdx > cols.headerRow) {
     if (cols.clientCol !== -1 && currRow[cols.clientCol]) {
       client = normalizeClientLabel(currRow[cols.clientCol]);
     }
     if (cols.modelCol !== -1 && currRow[cols.modelCol]) {
       const mv = String(currRow[cols.modelCol]).trim();
-      if (!isNonModelText(mv)) model = mv;
+      if (mv && !isNonModelText(mv)) model = mv;
     }
     if (cols.lotCol !== -1 && currRow[cols.lotCol]) {
       const lv = String(currRow[cols.lotCol]).split('/')[0].trim();
-      if (!isNonModelText(lv)) lot = lv;
+      if (lv && !isNonModelText(lv)) lot = lv;
     }
   }
 
+  // 2) 현재 행에서 고객사·로트·모델명 직접 탐색
   for (const cell of currRow) {
     const v = String(cell || '').trim();
+    if (!v) continue;
     if (!client && isClientToken(v)) {
       client = normalizeClientLabel(v);
-      break;
     }
   }
 
-  // 현재 행에서 아직 못 채운 model / lot 추출
   if (!model || !lot) {
     const exclude = new Set([model, lot].filter(Boolean));
     const picked = pickModelAndLotFromCells(currRow, exclude);
@@ -1360,10 +1372,10 @@ function extractRowQuickInfo(r, rowIdx) {
     if (!lot && picked.lot) lot = picked.lot;
   }
 
-  // 고객사 위쪽 병합셀 확인
+  // 3) 위쪽 행에서 병합셀(고객사, 모델명, 또는 동일 행 로트 보완) 탐색
   if (!client) {
     for (let k = rowIdx - 1; k >= 0; k--) {
-      const row = rawExcelRows[k] || [];
+      const row = rows[k] || [];
       for (const cell of row) {
         const v = String(cell || '').trim();
         if (isClientToken(v)) {
@@ -1375,10 +1387,10 @@ function extractRowQuickInfo(r, rowIdx) {
     }
   }
 
-  // 병합셀 대응: 현재 행에 model이 비어 있고 lot은 있을 때, 위쪽 행에서 가장 가까운 모델명 가져오기
+  // 현재 행에 model이 비어 있으면 같은 고객사 구간의 위쪽 행에서 모델명 찾기
   if (!model) {
     for (let k = rowIdx - 1; k >= 0; k--) {
-      const row = rawExcelRows[k] || [];
+      const row = rows[k] || [];
       let rowClient = '';
       for (const cell of row) {
         const v = String(cell || '').trim();
@@ -1405,7 +1417,12 @@ function extractRowQuickInfo(r, rowIdx) {
     }
   }
 
+  // 4) 최종 방어: model과 lot이 똑같으면 model 비움, 반대로 lot이 비고 model에 로트형 문자열만 있다면 lot으로 승격
   if (model && lot && model === lot) {
+    model = '';
+  }
+  if (!lot && model && (isStrongLotToken(model) || isLikelyLotToken(model))) {
+    lot = model.split('/')[0].trim();
     model = '';
   }
 
@@ -1413,6 +1430,7 @@ function extractRowQuickInfo(r, rowIdx) {
   const formattedLot = lot ? normalizeLotNumber(lot, resolvedClient) : '';
   return { client: resolvedClient, model, lot: formattedLot };
 }
+
 function highlightMatch(text, q) {
   const str = String(text ?? '');
   const query = String(q ?? '');
