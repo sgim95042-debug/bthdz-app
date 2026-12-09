@@ -828,6 +828,7 @@
         <div class="form-group">
           <label>상/하</label>
           <select id="defTopBottom">
+            <option value="">선택없음</option>
             <option value="상">상</option>
             <option value="하">하</option>
             <option value="상하">상하</option>
@@ -927,7 +928,7 @@
         </div>
         <div class="form-group" style="grid-column: span 2;">
           <label>기종교체 세팅자</label>
-          <input type="text" id="defSetter" placeholder="기종교체 세팅자 입력">
+          <input type="text" id="defSetter" placeholder="기종교체 세팅자 입력" oninput="syncFirstLotBySetter(this.value)" onchange="syncFirstLotBySetter(this.value)">
         </div>
       </div>
       <button type="button" class="btn btn-danger" style="width:100%; justify-content:center; margin-top:10px; padding:9px; font-size:13px;" onclick="saveDefectEntry()">💾 부적합 내역 저장</button>
@@ -2768,6 +2769,13 @@ function autoDetectDefectRoom(eq) {
   else if (v.startsWith('3-')) document.getElementById('defRoom').value = '3';
 }
 
+function syncFirstLotBySetter(val) {
+  const firstLotEl = document.getElementById('defFirstLot');
+  if (!firstLotEl) return;
+  const hasSetter = Boolean(String(val || '').trim());
+  firstLotEl.value = hasSetter ? '첫로트' : '연속로트';
+}
+
 function applyLogEntryToDefectForm(entry) {
   if (!entry) return;
   const grp = resolveDefectGroup(entry.client, entry.lot, entry.model);
@@ -2783,10 +2791,11 @@ function applyLogEntryToDefectForm(entry) {
   if (entry.worker) document.getElementById('defLastWorker').value = entry.worker;
   if (entry.loadCnt) document.getElementById('defLoad').value = entry.loadCnt;
   if (entry.freq) document.getElementById('defFreq').value = entry.freq;
-  if (entry.setter && String(entry.setter).trim()) {
-    document.getElementById('defSetter').value = entry.setter;
-    const firstLotEl = document.getElementById('defFirstLot');
-    if (firstLotEl) firstLotEl.value = '첫로트';
+  const setterVal = entry.setter ? String(entry.setter).trim() : '';
+  document.getElementById('defSetter').value = setterVal;
+  const firstLotEl = document.getElementById('defFirstLot');
+  if (firstLotEl) {
+    firstLotEl.value = setterVal ? '첫로트' : '연속로트';
   }
   setDefectNowTime();
   return grp;
@@ -2821,8 +2830,13 @@ function saveDefectEntry() {
   const rawLot = document.getElementById('defLot').value.trim();
   const clientGroup = resolveDefectGroup(targetSel ? targetSel.value : '', rawLot, model);
   const lot = normalizeLotNumber(rawLot, clientGroup);
+  const setter = document.getElementById('defSetter').value.trim();
   const defectType = document.getElementById('defType').value;
-  const firstLot = document.getElementById('defFirstLot').value;
+  const firstLotEl = document.getElementById('defFirstLot');
+  if (firstLotEl) {
+    firstLotEl.value = setter ? '첫로트' : '연속로트';
+  }
+  const firstLot = firstLotEl ? firstLotEl.value : (setter ? '첫로트' : '연속로트');
   const topBottom = document.getElementById('defTopBottom').value;
   const equip = document.getElementById('defEquip').value.trim().toUpperCase();
   const room = document.getElementById('defRoom').value;
@@ -2843,7 +2857,6 @@ function saveDefectEntry() {
   const actionDetail = document.getElementById('defActionDetail').value.trim();
   const note = document.getElementById('defNote').value.trim();
   const jigPhoto = document.getElementById('defJigPhoto').value.trim();
-  const setter = document.getElementById('defSetter').value.trim();
 
   if (!lot && !model && !equip && !symptom1) {
     showToast('로트번호, 모델명, 설비호기 또는 부적합 현상을 입력해주세요.');
