@@ -331,12 +331,14 @@
     padding: 4px 6px;
     white-space: nowrap;
     font-weight: 800;
+    text-align: center;
     box-shadow: 0 1px 0 #cbd5e1;
   }
   .raw-paste-table td {
     border: 1px solid #e2e8f0;
     padding: 4px 6px;
     white-space: nowrap;
+    text-align: center;
     color: #0f172a;
   }
   .raw-paste-table td.empty-cell {
@@ -429,6 +431,7 @@
     border: 1px solid #cbd5e1;
     padding: 0;
     white-space: nowrap;
+    text-align: center;
   }
   .cell-input {
     width: 100%;
@@ -437,6 +440,7 @@
     border-radius: 0;
     padding: 5px 6px;
     font-size: 11.5px;
+    text-align: center;
     background: transparent;
   }
   .cell-input:focus {
@@ -619,11 +623,11 @@
       <div class="form-grid">
         <div class="form-group">
           <label>일자</label>
-          <input type="date" id="logDate">
+          <input type="date" id="logDate" onchange="handleLogDateChange(this.value)">
         </div>
         <div class="form-group">
           <label>확인시간</label>
-          <input type="time" id="logTime">
+          <input type="text" id="logTime" inputmode="numeric" maxlength="5" placeholder="02:46" onblur="this.value=formatTime24(this.value)">
         </div>
         <div class="form-group" style="grid-column: span 2;">
           <label>Lot No. (입력 시 업무보고에서 모델명 자동 검색)</label>
@@ -849,11 +853,11 @@
         </div>
         <div class="form-group">
           <label>발견시간</label>
-          <input type="time" id="defFoundTime">
+          <input type="text" id="defFoundTime" inputmode="numeric" maxlength="5" placeholder="02:46" onblur="this.value=formatTime24(this.value)">
         </div>
         <div class="form-group">
           <label>조치시간</label>
-          <input type="time" id="defActionTime">
+          <input type="text" id="defActionTime" inputmode="numeric" maxlength="5" placeholder="02:46" onblur="this.value=formatTime24(this.value)">
         </div>
         <div class="form-group">
           <label>부적합 현상 1</label>
@@ -1214,6 +1218,52 @@ function triggerHaptic(pattern = 18) {
   } catch (e) {}
 }
 
+function formatTime24(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  // 이미 HH:MM (24시) 형식이면 그대로 반환
+  let m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (m) {
+    const hh = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+    const mm = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+  // HHMM 4자리 숫자 입력 지원 (예: 0246, 1430)
+  m = s.match(/^(\d{2})(\d{2})$/);
+  if (m) {
+    const hh = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+    const mm = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+  // 오전/오후 HH:MM 형식 지원
+  m = s.match(/^(오전|오후)\s*(\d{1,2}):(\d{2})$/);
+  if (m) {
+    let hh = parseInt(m[2], 10);
+    const mm = Math.min(59, Math.max(0, parseInt(m[3], 10)));
+    if (m[1] === '오후' && hh < 12) hh += 12;
+    if (m[1] === '오전' && hh === 12) hh = 0;
+    hh = Math.min(23, Math.max(0, hh));
+    return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+  return s;
+}
+
+function formatMonthDay(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  // YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD -> MM/DD
+  let m = s.match(/^\d{4}[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) {
+    return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
+  }
+  // MM-DD or MM/DD or MM.DD -> MM/DD
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})$/);
+  if (m) {
+    return `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}`;
+  }
+  return s;
+}
+
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -1474,6 +1524,10 @@ function executeResetAllData() {
   equipStatus = {};
   localStorage.removeItem('bbt_log_entries');
   localStorage.removeItem('bbt_equip_status');
+  localStorage.removeItem(LOG_ANCHOR_DATE_KEY);
+  const freshToday = syncLogAnchorDate(true);
+  const logDateEl = document.getElementById('logDate');
+  if (logDateEl) logDateEl.value = freshToday;
   renderLogs();
   renderAllEquipGrids();
   renderHandover();
@@ -2341,6 +2395,32 @@ function moveToLog(client, model, lot) {
   showToast('일지 입력칸으로 옮겼습니다.');
 }
 
+const LOG_ANCHOR_DATE_KEY = 'bbt_log_anchor_date';
+
+function getTodayIsoDate() {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function syncLogAnchorDate(forceToday = false) {
+  let anchor = localStorage.getItem(LOG_ANCHOR_DATE_KEY) || '';
+  if (forceToday || !anchor) {
+    anchor = getTodayIsoDate();
+    localStorage.setItem(LOG_ANCHOR_DATE_KEY, anchor);
+  }
+  return anchor;
+}
+
+function handleLogDateChange(val) {
+  const s = String(val || '').trim();
+  if (s) {
+    localStorage.setItem(LOG_ANCHOR_DATE_KEY, s);
+  }
+}
+
 function setNowTime() {
   const now = new Date();
   const yyyy = now.getFullYear();
@@ -2348,8 +2428,9 @@ function setNowTime() {
   const dd = String(now.getDate()).padStart(2, '0');
   const hh = String(now.getHours()).padStart(2, '0');
   const min = String(now.getMinutes()).padStart(2, '0');
+  const anchorDate = syncLogAnchorDate(false);
   if (!document.getElementById('logDate').value) {
-    document.getElementById('logDate').value = `${yyyy}-${mm}-${dd}`;
+    document.getElementById('logDate').value = anchorDate || `${yyyy}-${mm}-${dd}`;
   }
   document.getElementById('logTime').value = `${hh}:${min}`;
 }
@@ -2391,7 +2472,11 @@ function autoDetectRoom(eq) {
 }
 
 function saveLogEntry() {
-  const dateVal = document.getElementById('logDate').value;
+  const rawDateInput = document.getElementById('logDate').value || syncLogAnchorDate(false);
+  if (rawDateInput) {
+    localStorage.setItem(LOG_ANCHOR_DATE_KEY, rawDateInput);
+  }
+  const dateVal = formatMonthDay(rawDateInput);
   const client = document.getElementById('logClient').value.trim();
   const model = document.getElementById('logModel').value.trim();
   const rawLotInput = document.getElementById('logLot').value.trim();
@@ -2402,7 +2487,7 @@ function saveLogEntry() {
   const checker = document.getElementById('logChecker').value.trim();
   const shift = document.getElementById('logShift').value;
   const worker = document.getElementById('logWorker').value.trim();
-  const timeVal = document.getElementById('logTime').value;
+  const timeVal = formatTime24(document.getElementById('logTime').value);
   const room = document.getElementById('logRoom').value;
   const equip = document.getElementById('logEquip').value.trim().toUpperCase();
   const loadCnt = document.getElementById('logLoad').value.trim();
@@ -2514,14 +2599,14 @@ function renderLogs() {
   const ordered = [...logEntries].reverse();
   tbody.innerHTML = ordered.map(item => `
     <tr>
-      <td><input class="cell-input" style="width:94px;" value="${escapeHtml(item.date)}" onchange="updateLogCell(${item.id},'date',this.value)"></td>
+      <td><input class="cell-input" style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateLogCell(${item.id},'date',formatMonthDay(this.value)); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input" style="width:54px; text-align:center;" value="${escapeHtml(item.client)}" onchange="updateLogCell(${item.id},'client',this.value)"></td>
       <td><input class="cell-input" style="width:110px;" value="${escapeHtml(item.model)}" onchange="updateLogCell(${item.id},'model',this.value)"></td>
       <td><input class="cell-input" style="width:130px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateLogCell(${item.id},'lot',this.value)"></td>
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.checker)}" onchange="updateLogCell(${item.id},'checker',this.value)"></td>
       <td><input class="cell-input" style="width:46px; text-align:center;" value="${escapeHtml(item.shift)}" onchange="updateLogCell(${item.id},'shift',this.value)"></td>
       <td><input class="cell-input" style="width:70px; text-align:center;" value="${escapeHtml(item.worker)}" onchange="updateLogCell(${item.id},'worker',this.value)"></td>
-      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(item.time)}" onchange="updateLogCell(${item.id},'time',this.value)"></td>
+      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(formatTime24(item.time))}" onchange="updateLogCell(${item.id},'time',formatTime24(this.value)); this.value=formatTime24(this.value);"></td>
       <td><input class="cell-input" style="width:48px; text-align:center;" value="${escapeHtml(item.room)}" onchange="updateLogCell(${item.id},'room',this.value)"></td>
       <td><input class="cell-input" style="width:64px; text-align:center; font-weight:700;" value="${escapeHtml(item.equip)}" onchange="updateLogCell(${item.id},'equip',this.value); renderLogs();"></td>
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.loadCnt)}" onchange="updateLogCell(${item.id},'loadCnt',this.value)"></td>
@@ -2547,14 +2632,14 @@ function copyAllLogsTSV() {
   }
   const ordered = [...logEntries].reverse();
   const lines = ordered.map(r => [
-    r.date || '',
+    formatMonthDay(r.date),
     r.client || '',
     r.model || '',
     r.lot || '',
     r.checker || '',
     r.shift || '',
     r.worker || '',
-    r.time || '',
+    formatTime24(r.time),
     r.room || '',
     r.equip || '',
     r.loadCnt || '',
@@ -2857,7 +2942,7 @@ function fillDefectFromLatestLog() {
 
 function saveDefectEntry() {
   const targetSel = document.getElementById('defTargetClient');
-  const dateVal = document.getElementById('defDate').value;
+  const dateVal = formatMonthDay(document.getElementById('defDate').value);
   const model = document.getElementById('defModel').value.trim();
   const rawLot = document.getElementById('defLot').value.trim();
   const clientGroup = resolveDefectGroup(targetSel ? targetSel.value : '', rawLot, model);
@@ -2876,8 +2961,8 @@ function saveDefectEntry() {
   const checker = document.getElementById('defChecker').value.trim();
   const symptom1 = document.getElementById('defSymptom1').value.trim();
   const symptom2 = document.getElementById('defSymptom2').value.trim();
-  const foundTime = document.getElementById('defFoundTime').value;
-  const actionTime = document.getElementById('defActionTime').value;
+  const foundTime = formatTime24(document.getElementById('defFoundTime').value);
+  const actionTime = formatTime24(document.getElementById('defActionTime').value);
   const lastWorker = document.getElementById('defLastWorker').value.trim();
   const stripSame = document.getElementById('defStripSame').value;
   const receiver = document.getElementById('defReceiver').value.trim();
@@ -3012,7 +3097,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
   const ordered = [...list].reverse();
   tbody.innerHTML = ordered.map(item => `
     <tr>
-      <td><input class="cell-input" style="width:94px;" value="${escapeHtml(item.date)}" onchange="updateDefectCell(${item.id},'date',this.value)"></td>
+      <td><input class="cell-input" style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateDefectCell(${item.id},'date',formatMonthDay(this.value)); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input" style="width:105px;" value="${escapeHtml(item.model)}" onchange="updateDefectCell(${item.id},'model',this.value)"></td>
       <td><input class="cell-input" style="width:128px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateDefectCell(${item.id},'lot',this.value)"></td>
       <td><input class="cell-input" style="width:84px; text-align:center;" value="${escapeHtml(item.defectType)}" onchange="updateDefectCell(${item.id},'defectType',this.value)"></td>
@@ -3024,8 +3109,8 @@ function renderClientDefectTable(group, countId, tbodyId) {
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.checker)}" onchange="updateDefectCell(${item.id},'checker',this.value)"></td>
       <td><input class="cell-input" style="width:120px;" value="${escapeHtml(item.symptom1)}" onchange="updateDefectCell(${item.id},'symptom1',this.value)"></td>
       <td><input class="cell-input" style="width:120px;" value="${escapeHtml(item.symptom2)}" onchange="updateDefectCell(${item.id},'symptom2',this.value)"></td>
-      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(item.foundTime)}" onchange="updateDefectCell(${item.id},'foundTime',this.value)"></td>
-      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(item.actionTime)}" onchange="updateDefectCell(${item.id},'actionTime',this.value)"></td>
+      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(formatTime24(item.foundTime))}" onchange="updateDefectCell(${item.id},'foundTime',formatTime24(this.value)); this.value=formatTime24(this.value);"></td>
+      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(formatTime24(item.actionTime))}" onchange="updateDefectCell(${item.id},'actionTime',formatTime24(this.value)); this.value=formatTime24(this.value);"></td>
       <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.lastWorker)}" onchange="updateDefectCell(${item.id},'lastWorker',this.value)"></td>
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.stripSame)}" onchange="updateDefectCell(${item.id},'stripSame',this.value)"></td>
       <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.receiver)}" onchange="updateDefectCell(${item.id},'receiver',this.value)"></td>
@@ -3057,7 +3142,7 @@ function copyClientDefectsTSV(group) {
   }
   const ordered = [...list].reverse();
   const lines = ordered.map(r => [
-    r.date || '',
+    formatMonthDay(r.date),
     r.model || '',
     r.lot || '',
     r.defectType || '',
@@ -3069,8 +3154,8 @@ function copyClientDefectsTSV(group) {
     r.checker || '',
     r.symptom1 || '',
     r.symptom2 || '',
-    r.foundTime || '',
-    r.actionTime || '',
+    formatTime24(r.foundTime),
+    formatTime24(r.actionTime),
     r.lastWorker || '',
     r.stripSame || '',
     r.receiver || '',
