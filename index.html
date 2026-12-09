@@ -1229,11 +1229,36 @@ function handleReportSearch() {
   renderRawPasteGrid();
 }
 
+function detectHeaderColumns(rows) {
+  for (let i = 0; i < Math.min(rows.length, 10); i++) {
+    const r = rows[i] || [];
+    const clientCol = r.findIndex(v => /거래처|고객사|구분/.test(String(v || '')));
+    const modelCol = r.findIndex(v => /모델|model|품명|기종/i.test(String(v || '')));
+    const lotCol = r.findIndex(v => /로트|lot/i.test(String(v || '')));
+    if (modelCol !== -1 || lotCol !== -1 || clientCol !== -1) {
+      return { clientCol, modelCol, lotCol, headerRow: i };
+    }
+  }
+  return { clientCol: -1, modelCol: -1, lotCol: -1, headerRow: -1 };
+}
+
 function extractRowQuickInfo(r, rowIdx) {
-  // 해당 행(및 위쪽 병합 행)에서 고객사·모델·로트를 추출해 [일지→] 버튼에 연결
   let client = '';
   let model = '';
   let lot = '';
+
+  const cols = detectHeaderColumns(rawExcelRows || []);
+  if (cols.headerRow !== -1 && rowIdx > cols.headerRow) {
+    if (cols.clientCol !== -1 && r[cols.clientCol]) {
+      client = normalizeClientLabel(r[cols.clientCol]);
+    }
+    if (cols.modelCol !== -1 && r[cols.modelCol]) {
+      model = String(r[cols.modelCol]).trim();
+    }
+    if (cols.lotCol !== -1 && r[cols.lotCol]) {
+      lot = String(r[cols.lotCol]).split('/')[0].trim();
+    }
+  }
 
   for (let k = rowIdx; k >= 0; k--) {
     const row = rawExcelRows[k] || [];
@@ -1243,10 +1268,10 @@ function extractRowQuickInfo(r, rowIdx) {
       if (!client && /^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(v)) {
         client = normalizeClientLabel(v);
       }
-      if (k === rowIdx) {
-        if (!lot && isLikelyLotToken(v)) {
+      if (k === rowIdx && (!lot || !model)) {
+        if (!lot && isStrongLotToken(v)) {
           lot = String(v).split('/')[0].trim();
-        } else if (!model && !isNonModelText(v) && !isLikelyLotToken(v) && isLikelyModelToken(v)) {
+        } else if (!model && !isNonModelText(v) && !isStrongLotToken(v) && isLikelyModelToken(v)) {
           model = v;
         }
       }
@@ -1254,7 +1279,28 @@ function extractRowQuickInfo(r, rowIdx) {
     if (client && (k < rowIdx)) break;
   }
 
-  // 현재 행에 모델명이 빈칸(병합셀)이고 같은 고객사의 바로 위 행에 모델명이 있다면 보조로 가져옴
+  if (kFallbackNeeded(rowIdx, lot, model)) {
+    const row = rawExcelRows[rowIdx] || [];
+    for (const cell of row) {
+      const v = String(cell || '').trim();
+      if (!v || v === model || v === lot) continue;
+      if (!lot && isLikelyLotToken(v)) {
+        lot = String(v).split('/')[0].trim();
+      } else if (!model && !isNonModelText(v) && !isLikelyLotToken(v) && isLikelyModelToken(v)) {
+        model = v;
+      }
+    }
+  }
+
+  // 만약 model이 로트처럼 보이고 lot이 비어있다면, 행 내 다른 로트 후보가 있는지 재확인
+  if (!lot && model && isLikelyLotToken(model)) {
+    const row = rawExcelRows[rowIdx] || [];
+    const otherLot = row.map(c => String(c || '').trim()).find(v => v && v !== model && isLikelyLotToken(v));
+    if (otherLot) {
+      lot = otherLot.split('/')[0].trim();
+    }
+  }
+
   if (!model) {
     for (let k = rowIdx - 1; k >= 0; k--) {
       const row = rawExcelRows[k] || [];
@@ -1265,7 +1311,7 @@ function extractRowQuickInfo(r, rowIdx) {
         if (!v) continue;
         if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(v)) {
           rowClient = normalizeClientLabel(v);
-        } else if (!rowModel && !isNonModelText(v) && !isLikelyLotToken(v) && isLikelyModelToken(v)) {
+        } else if (!rowModel && !isNonModelText(v) && !isStrongLotToken(v) && isLikelyModelToken(v)) {
           rowModel = v;
         }
       }
@@ -1282,6 +1328,9 @@ function extractRowQuickInfo(r, rowIdx) {
   return { client: resolvedClient, model, lot: formattedLot };
 }
 
+function kFallbackNeeded(rowIdx, lot, model) {
+  return (!lot || !model) && Array.isArray(rawExcelRows[rowIdx]);
+}
 function highlightMatch(text, q) {
   const str = String(text ?? '');
   const query = String(q ?? '');
