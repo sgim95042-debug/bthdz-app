@@ -1283,12 +1283,26 @@ function extractRowQuickInfo(r, rowIdx) {
 }
 
 function highlightMatch(text, q) {
-  const safe = escapeHtml(text);
-  if (!q) return safe;
-  const escapedQ = q.replace(/[.*+?^${}()|[\]\]/g, '\$&');
-  return safe.replace(new RegExp(`(${escapedQ})`, 'gi'), '<mark style="background:#fde047; color:#0f172a; padding:0 2px; border-radius:2px;">$1</mark>');
+  const str = String(text ?? '');
+  const query = String(q ?? '');
+  if (!query) return escapeHtml(str);
+  const lowerStr = str.toLowerCase();
+  const lowerQ = query.toLowerCase();
+  let pos = 0;
+  let out = '';
+  while (pos < str.length) {
+    const idx = lowerStr.indexOf(lowerQ, pos);
+    if (idx === -1) {
+      out += escapeHtml(str.slice(pos));
+      break;
+    }
+    out += escapeHtml(str.slice(pos, idx));
+    const matched = str.slice(idx, idx + query.length);
+    out += '<mark style="background:#fde047; color:#0f172a; padding:0 2px; border-radius:2px;">' + escapeHtml(matched) + '</mark>';
+    pos = idx + query.length;
+  }
+  return out;
 }
-
 function renderRawPasteGrid() {
   const metaEl = document.getElementById('rawPasteMeta');
   const countEl = document.getElementById('reportCount');
