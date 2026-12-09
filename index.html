@@ -537,41 +537,18 @@
 
     <div class="card">
       <div class="card-header">
-        <span class="card-title">📋 엑셀 원본 칸 그대로 보기 (<span id="rawPasteMeta">0행 × 0열</span>)</span>
-        <button class="btn btn-sm" onclick="toggleRawPasteView()">원본 표 접기/펴기</button>
+        <span class="card-title">🔍 엑셀 원본 그대로 조회 (<span id="rawPasteMeta">0행 × 0열</span> / 검색 <span id="reportCount">0</span>행)</span>
+        <button class="btn btn-sm" onclick="clearReportSearch()">검색 초기화</button>
       </div>
-      <div id="rawPasteSection">
-        <div style="font-size:11px; color:#64748b;">
-          엑셀에서 복사한 셀 위치(열·빈칸)를 밀림 없이 그대로 보여줍니다.
-        </div>
-        <div id="rawPasteWrap" class="raw-paste-wrap">
-          <table class="raw-paste-table">
-            <thead id="rawPasteThead"></thead>
-            <tbody id="rawPasteTbody">
-              <tr><td style="text-align:center; color:#94a3b8; padding:14px;">붙여넣기 적용 후 원본 칸이 여기에 표시됩니다.</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <input type="text" id="reportSearchInput" placeholder="로트번호, 모델명, 고객사, 호기 등 엑셀 내용 검색 (예: B78887, 4HN, DDE)" oninput="handleReportSearch()" style="margin-bottom:8px;">
+      <div style="font-size:11px; color:#64748b; margin-bottom:4px;">
+        엑셀에서 복사한 칸 위치(열·빈칸) 그대로 표시되며, 검색어 입력 시 해당 행만 바로 조회됩니다.
       </div>
-    </div>
-
-        <div class="card">
-      <div class="card-header">
-        <span class="card-title">🔍 로트번호 · 모델명 검색 (<span id="reportCount">0</span>건)</span>
-      </div>
-      <input type="text" id="reportSearchInput" placeholder="로트번호 또는 모델명 검색 (예: B78887, 4HN)" oninput="renderReportList()" style="margin-bottom:8px;">
-      <div style="overflow-x:auto; max-height:62vh;">
-        <table class="report-table">
-          <thead>
-            <tr>
-              <th style="width:46px;">고객사</th>
-              <th>모델명</th>
-              <th>로트번호</th>
-              <th style="width:58px; text-align:center;">이동</th>
-            </tr>
-          </thead>
-          <tbody id="reportTableBody">
-            <tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:18px;">위 칸에 엑셀 업무보고 내용을 붙여넣고 [붙여넣기 적용]을 눌러주세요.</td></tr>
+      <div id="rawPasteWrap" class="raw-paste-wrap" style="max-height:64vh;">
+        <table class="raw-paste-table">
+          <thead id="rawPasteThead"></thead>
+          <tbody id="rawPasteTbody">
+            <tr><td style="text-align:center; color:#94a3b8; padding:18px;">위 칸에 엑셀 업무보고 내용을 붙여넣고 [붙여넣기 적용]을 눌러주세요.</td></tr>
           </tbody>
         </table>
       </div>
@@ -1242,44 +1219,137 @@ function isNonModelText(val) {
 
 let rawExcelRows = JSON.parse(localStorage.getItem('bbt_raw_excel_rows') || '[]');
 
-function toggleRawPasteView() {
-  const sec = document.getElementById('rawPasteSection');
-  if (!sec) return;
-  sec.style.display = (sec.style.display === 'none') ? 'block' : 'none';
+function clearReportSearch() {
+  const inp = document.getElementById('reportSearchInput');
+  if (inp) inp.value = '';
+  handleReportSearch();
+}
+
+function handleReportSearch() {
+  renderRawPasteGrid();
+}
+
+function extractRowQuickInfo(r, rowIdx) {
+  // 해당 행(및 위쪽 병합 행)에서 고객사·모델·로트를 추출해 [일지→] 버튼에 연결
+  let client = '';
+  let model = '';
+  let lot = '';
+
+  for (let k = rowIdx; k >= 0; k--) {
+    const row = rawExcelRows[k] || [];
+    for (const cell of row) {
+      const v = String(cell || '').trim();
+      if (!v) continue;
+      if (!client && /^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(v)) {
+        client = normalizeClientLabel(v);
+      }
+      if (k === rowIdx) {
+        if (!lot && isLikelyLotToken(v)) {
+          lot = String(v).split('/')[0].trim();
+        } else if (!model && !isNonModelText(v) && !isLikelyLotToken(v) && isLikelyModelToken(v)) {
+          model = v;
+        }
+      }
+    }
+    if (client && (k < rowIdx)) break;
+  }
+
+  // 현재 행에 모델명이 빈칸(병합셀)이고 같은 고객사의 바로 위 행에 모델명이 있다면 보조로 가져옴
+  if (!model) {
+    for (let k = rowIdx - 1; k >= 0; k--) {
+      const row = rawExcelRows[k] || [];
+      let rowClient = '';
+      let rowModel = '';
+      for (const cell of row) {
+        const v = String(cell || '').trim();
+        if (!v) continue;
+        if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(v)) {
+          rowClient = normalizeClientLabel(v);
+        } else if (!rowModel && !isNonModelText(v) && !isLikelyLotToken(v) && isLikelyModelToken(v)) {
+          rowModel = v;
+        }
+      }
+      if (rowClient && client && rowClient !== client) break;
+      if (rowModel) {
+        model = rowModel;
+        break;
+      }
+    }
+  }
+
+  const resolvedClient = client || 'KCC';
+  const formattedLot = lot ? normalizeLotNumber(lot, resolvedClient) : '';
+  return { client: resolvedClient, model, lot: formattedLot };
+}
+
+function highlightMatch(text, q) {
+  const safe = escapeHtml(text);
+  if (!q) return safe;
+  const escapedQ = q.replace(/[.*+?^${}()|[\]\]/g, '\$&');
+  return safe.replace(new RegExp(`(${escapedQ})`, 'gi'), '<mark style="background:#fde047; color:#0f172a; padding:0 2px; border-radius:2px;">$1</mark>');
 }
 
 function renderRawPasteGrid() {
   const metaEl = document.getElementById('rawPasteMeta');
+  const countEl = document.getElementById('reportCount');
   const thead = document.getElementById('rawPasteThead');
   const tbody = document.getElementById('rawPasteTbody');
   if (!metaEl || !thead || !tbody) return;
 
   if (!rawExcelRows || rawExcelRows.length === 0) {
     metaEl.textContent = '0행 × 0열';
+    if (countEl) countEl.textContent = '0';
     thead.innerHTML = '';
-    tbody.innerHTML = '<tr><td style="text-align:center; color:#94a3b8; padding:14px;">붙여넣기 적용 후 원본 칸이 여기에 표시됩니다.</td></tr>';
+    tbody.innerHTML = '<tr><td style="text-align:center; color:#94a3b8; padding:18px;">위 칸에 엑셀 업무보고 내용을 붙여넣고 [붙여넣기 적용]을 눌러주세요.</td></tr>';
     return;
   }
 
+  const q = (document.getElementById('reportSearchInput')?.value || '').trim();
+  const qUpper = q.toUpperCase();
   const maxCols = rawExcelRows.reduce((m, r) => Math.max(m, r.length), 0);
   metaEl.textContent = `${rawExcelRows.length}행 × ${maxCols}열`;
 
-  let thHtml = '<tr><th>행</th>';
+  const matched = [];
+  for (let idx = 0; idx < rawExcelRows.length; idx++) {
+    const r = rawExcelRows[idx];
+    if (!qUpper) {
+      matched.push({ r, idx });
+    } else {
+      const hit = r.some(cell => String(cell || '').toUpperCase().includes(qUpper));
+      if (hit) matched.push({ r, idx });
+    }
+  }
+
+  if (countEl) countEl.textContent = matched.length;
+
+  let thHtml = '<tr><th style="width:42px;">행</th><th style="width:56px;">이동</th>';
   for (let c = 0; c < maxCols; c++) {
     thHtml += `<th>열${c + 1}</th>`;
   }
   thHtml += '</tr>';
   thead.innerHTML = thHtml;
 
-  const limitRows = rawExcelRows.slice(0, 200);
-  tbody.innerHTML = limitRows.map((r, idx) => {
+  if (matched.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${maxCols + 2}" style="text-align:center; color:#94a3b8; padding:18px;">"${escapeHtml(q)}" 검색 결과가 없습니다.</td></tr>`;
+    return;
+  }
+
+  const limitRows = matched.slice(0, 300);
+  tbody.innerHTML = limitRows.map(({ r, idx }) => {
+    const info = extractRowQuickInfo(r, idx);
+    const hasAction = Boolean(info.lot || info.model);
+    const actionBtn = hasAction
+      ? `<button class="btn btn-primary btn-sm" style="padding:2px 6px; font-size:10.5px;" onclick="moveToLog('${escapeJs(info.client)}','${escapeJs(info.model)}','${escapeJs(info.lot)}')">일지→</button>`
+      : `<span style="color:#cbd5e1; font-size:10px;">-</span>`;
+
     let tds = `<td style="background:#f1f5f9; font-weight:700; text-align:center; color:#475569;">${idx + 1}</td>`;
+    tds += `<td style="text-align:center; background:#f8fafc;">${actionBtn}</td>`;
     for (let c = 0; c < maxCols; c++) {
       const val = (r[c] ?? '').trim();
       if (!val) {
-        tds += `<td class="empty-cell">(빈칸)</td>`;
+        tds += `<td class="empty-cell"></td>`;
       } else {
-        tds += `<td>${escapeHtml(val)}</td>`;
+        tds += `<td>${highlightMatch(val, q)}</td>`;
       }
     }
     return `<tr>${tds}</tr>`;
@@ -1434,26 +1504,7 @@ function clearReport() {
 }
 
 function renderReportList() {
-  const q = (document.getElementById('reportSearchInput').value || '').trim().toUpperCase();
-  const filtered = reportData.filter(item =>
-    !q || item.lot.toUpperCase().includes(q) || item.model.toUpperCase().includes(q) || item.client.toUpperCase().includes(q)
-  );
-  document.getElementById('reportCount').textContent = filtered.length;
-  const tbody = document.getElementById('reportTableBody');
-  if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:18px;">표시할 데이터가 없습니다.</td></tr>';
-    return;
-  }
-  tbody.innerHTML = filtered.slice(0, 300).map((item) => `
-    <tr>
-      <td><span class="badge ${item.client === 'DDE' ? 'badge-dde' : (item.client === '해성' ? 'badge-hs' : 'badge-kcc')}">${item.client}</span></td>
-      <td style="font-weight:700;">${escapeHtml(item.model)}</td>
-      <td style="font-family:monospace; font-size:11.5px;">${escapeHtml(item.lot)}</td>
-      <td style="text-align:center;">
-        <button class="btn btn-primary btn-sm" onclick="moveToLog('${escapeJs(item.client)}','${escapeJs(item.model)}','${escapeJs(item.lot)}')">일지→</button>
-      </td>
-    </tr>
-  `).join('');
+  renderRawPasteGrid();
 }
 
 function moveToLog(client, model, lot) {
