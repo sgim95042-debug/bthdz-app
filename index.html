@@ -142,19 +142,20 @@
     background: #1e293b;
     color: #fff;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     box-shadow: 0 2px 6px rgba(0,0,0,0.15);
   }
   .nav-btn {
     border: none;
     background: transparent;
     color: #94a3b8;
-    padding: 11px 4px;
-    font-size: 12.5px;
+    padding: 11px 2px;
+    font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
     border-bottom: 3px solid transparent;
     transition: all 0.15s;
+    white-space: nowrap;
   }
   .nav-btn.active {
     color: #ffffff;
@@ -548,6 +549,7 @@
   <nav class="top-nav">
     <button class="nav-btn active" onclick="switchTab('report', this)">📄 업무보고</button>
     <button class="nav-btn" onclick="switchTab('log', this)">✍️ 일지</button>
+    <button class="nav-btn" onclick="switchTab('defect', this)">🚨 부적합</button>
     <button class="nav-btn" onclick="switchTab('equip', this)">🗺️ 설비현황</button>
     <button class="nav-btn" onclick="switchTab('handover', this)">📋 인수인계</button>
   </nav>
@@ -750,11 +752,226 @@
               <th>자주검사</th>
               <th>셋팅자</th>
               <th>지그업체</th>
+              <th>부적합</th>
               <th>삭제</th>
             </tr>
           </thead>
           <tbody id="logTableBody">
-            <tr><td colspan="15" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>
+            <tr><td colspan="16" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2-2. 부적합 탭 -->
+  <div id="page-defect" class="page">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🚨 부적합 내역 작성</span>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" onclick="fillDefectFromLatestLog()">↩️ 최근 일지 불러오기</button>
+          <button type="button" class="btn btn-sm" onclick="setDefectNowTime()">⏱ 현재시간</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>일자</label>
+          <input type="date" id="defDate">
+        </div>
+        <div class="form-group">
+          <label>근무조 / 확인자</label>
+          <div style="display:grid; grid-template-columns: 0.8fr 1.2fr; gap:5px;">
+            <select id="defShift">
+              <option value="A" selected>A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+            </select>
+            <input type="text" id="defChecker" value="김소연" placeholder="확인자">
+          </div>
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>로트번호 (입력 시 업무보고에서 모델명 자동 검색)</label>
+          <input type="text" id="defLot" placeholder="예: B92721-01-01 또는 1352392-0006S" oninput="autoFillDefectModelByLot(this.value)">
+        </div>
+        <div class="form-group">
+          <label>모델</label>
+          <input type="text" id="defModel" placeholder="모델명">
+        </div>
+        <div class="form-group">
+          <label>불량유형</label>
+          <select id="defType">
+            <option value="핀덴트">핀덴트</option>
+            <option value="핀마크">핀마크</option>
+            <option value="찍힘/눌림">찍힘/눌림</option>
+            <option value="조건오적용">조건오적용</option>
+            <option value="표준미준수">표준미준수</option>
+            <option value="자주검사누락">자주검사누락</option>
+            <option value="G/B표준">G/B표준</option>
+            <option value="정상">정상</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>기종교체 첫로트여부</label>
+          <select id="defFirstLot">
+            <option value="첫로트">첫로트</option>
+            <option value="연속로트">연속로트</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>상/하</label>
+          <select id="defTopBottom">
+            <option value="상">상</option>
+            <option value="하">하</option>
+            <option value="상하">상하</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>설비호기 (입력 시 ROOM 자동)</label>
+          <input type="text" id="defEquip" placeholder="예: 2-59, 3-1, 1-14, Y5" oninput="autoDetectDefectRoom(this.value)" onchange="autoDetectDefectRoom(this.value)">
+        </div>
+        <div class="form-group">
+          <label>ROOM</label>
+          <select id="defRoom">
+            <option value="1">1룸</option>
+            <option value="2">2룸</option>
+            <option value="3" selected>3룸</option>
+            <option value="4">4룸</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>발견시간</label>
+          <input type="time" id="defFoundTime">
+        </div>
+        <div class="form-group">
+          <label>조치시간</label>
+          <input type="time" id="defActionTime">
+        </div>
+        <div class="form-group">
+          <label>부적합 현상 1</label>
+          <input type="text" id="defSymptom1" placeholder="부적합 현상 입력">
+        </div>
+        <div class="form-group">
+          <label>부적합 현상 2</label>
+          <input type="text" id="defSymptom2" placeholder="추가 현상(선택)">
+        </div>
+        <div class="form-group">
+          <label>마지막 작업자</label>
+          <input type="text" id="defLastWorker" list="workerList" placeholder="선택 또는 직접 입력">
+        </div>
+        <div class="form-group">
+          <label>작업자 검사 스트립도 동일</label>
+          <select id="defStripSame">
+            <option value="">선택안함</option>
+            <option value="O">O (동일)</option>
+            <option value="X">X (다름)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>조치전달 받은사람</label>
+          <input type="text" id="defReceiver" list="workerList" placeholder="선택 또는 직접 입력">
+        </div>
+        <div class="form-group">
+          <label>설비 로딩</label>
+          <input type="text" id="defLoad" placeholder="예: 1 / 4">
+        </div>
+        <div class="form-group">
+          <label>자주검사 횟수</label>
+          <select id="defFreq">
+            <option value="초물">초물</option>
+            <option value="검사전">검사전</option>
+            <option value="1회">1회</option>
+            <option value="2회">2회</option>
+            <option value="3회">3회</option>
+            <option value="4회">4회</option>
+            <option value="5회">5회</option>
+            <option value="6회">6회</option>
+            <option value="7회">7회</option>
+            <option value="8회">8회</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>조치유무</label>
+          <select id="defActionDone">
+            <option value="정상">정상</option>
+            <option value="조치">조치</option>
+            <option value="재조치">재조치</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>셔틀1</label>
+          <input type="text" id="defShuttle1" placeholder="셔틀1">
+        </div>
+        <div class="form-group">
+          <label>셔틀2</label>
+          <input type="text" id="defShuttle2" placeholder="셔틀2">
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>조치내용</label>
+          <input type="text" id="defActionDetail" placeholder="조치내용 입력">
+        </div>
+        <div class="form-group">
+          <label>비고</label>
+          <input type="text" id="defNote" placeholder="비고">
+        </div>
+        <div class="form-group">
+          <label>지그 핀 사진</label>
+          <input type="text" id="defJigPhoto" placeholder="예: O / X / 첨부완료">
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>기종교체 세팅자</label>
+          <input type="text" id="defSetter" placeholder="기종교체 세팅자 입력">
+        </div>
+      </div>
+      <button type="button" class="btn btn-danger" style="width:100%; justify-content:center; margin-top:10px; padding:9px; font-size:13px;" onclick="saveDefectEntry()">💾 부적합 내역 저장</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 부적합 기록 표 (<span id="defectCount">0</span>건)</span>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success btn-sm" onclick="copyAllDefectsTSV()">📊 전체 부적합 엑셀 복사</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="clearAllDefects()">🗑️ 부적합 비우기</button>
+        </div>
+      </div>
+      <div style="font-size:11px; color:#64748b; margin-bottom:6px;">
+        * 엑셀 `부적합` 시트 A~Z열 순서와 동일합니다. [전체 부적합 엑셀 복사] 후 A열에 그대로 붙여넣으세요.
+      </div>
+      <div class="excel-table-wrap">
+        <table class="excel-table">
+          <thead>
+            <tr>
+              <th>일자</th>
+              <th>모델</th>
+              <th>로트번호</th>
+              <th>불량유형</th>
+              <th>기종교체 첫로트여부</th>
+              <th>상/하</th>
+              <th>설비호기</th>
+              <th>ROOM</th>
+              <th>근무조</th>
+              <th>확인자</th>
+              <th>부적합 현상</th>
+              <th>부적합 현상</th>
+              <th>발견시간</th>
+              <th>조치시간</th>
+              <th>마지막 작업자</th>
+              <th>작업자 검사 스트립도 동일</th>
+              <th>조치전달 받은사람</th>
+              <th>설비 로딩</th>
+              <th>자주검사 횟수</th>
+              <th>조치유무</th>
+              <th>셔틀1</th>
+              <th>셔틀2</th>
+              <th>조치내용</th>
+              <th>비고</th>
+              <th>지그 핀 사진</th>
+              <th>기종교체 세팅자</th>
+              <th>삭제</th>
+            </tr>
+          </thead>
+          <tbody id="defectTableBody">
+            <tr><td colspan="27" style="text-align:center; color:#94a3b8; padding:16px;">저장된 부적합 내역이 없습니다.</td></tr>
           </tbody>
         </table>
       </div>
@@ -951,6 +1168,7 @@ function switchTab(tab, btn) {
   if (tab === 'equip') renderAllEquipGrids();
   if (tab === 'handover') renderHandover();
   if (tab === 'log') renderLogs();
+  if (tab === 'defect') renderDefects();
 }
 
 // PIN 잠금 및 인증 (숫자 6자리)
@@ -2208,7 +2426,7 @@ function renderLogs() {
   document.getElementById('logCount').textContent = logEntries.length;
   const tbody = document.getElementById('logTableBody');
   if (logEntries.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="16" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>';
     return;
   }
   const ordered = [...logEntries].reverse();
@@ -2228,6 +2446,7 @@ function renderLogs() {
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.freq)}" onchange="updateLogCell(${item.id},'freq',this.value)"></td>
       <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.setter)}" onchange="updateLogCell(${item.id},'setter',this.value)"></td>
       <td><input class="cell-input" style="width:82px; text-align:center;" value="${escapeHtml(item.jig)}" onchange="updateLogCell(${item.id},'jig',this.value)"></td>
+      <td style="text-align:center; padding:0 4px;"><button class="btn btn-danger btn-sm" style="padding:2px 6px; font-size:10.5px;" onclick="moveLogToDefect(${item.id})">부적합→</button></td>
       <td style="text-align:center; padding:0 4px;"><button class="btn btn-sm" style="color:#ef4444; border-color:#fecaca;" onclick="deleteLog(${item.id})">✕</button></td>
     </tr>
   `).join('');
@@ -2396,9 +2615,331 @@ function escapeJs(str) {
   return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
+
+// 부적합 기록 관리 (부적합.xlsx A~Z 26열 구조 100% 호환)
+let defectEntries = JSON.parse(localStorage.getItem('bbt_defect_entries') || '[]');
+
+function setDefectNowTime() {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const dateEl = document.getElementById('defDate');
+  const foundEl = document.getElementById('defFoundTime');
+  if (dateEl && !dateEl.value) dateEl.value = `${yyyy}-${mm}-${dd}`;
+  if (foundEl) foundEl.value = `${hh}:${min}`;
+}
+
+function autoFillDefectModelByLot(val) {
+  const q = String(val || '').trim().toUpperCase();
+  if (!q) return;
+  let inferredClient = '';
+  if (q.endsWith('S')) inferredClient = 'DDE';
+  else if (q.startsWith('B')) inferredClient = 'KCC';
+  const normQ = normalizeLotNumber(q, inferredClient);
+
+  // rawExcelRows 또는 reportData에서 모델명 자동 검색
+  if (Array.isArray(rawExcelRows) && rawExcelRows.length > 0) {
+    const cols = detectHeaderColumns(rawExcelRows);
+    for (let i = 0; i < rawExcelRows.length; i++) {
+      const r = rawExcelRows[i] || [];
+      if (isHeaderLikeRow(r, i, cols)) continue;
+      const cellLot = String(r[cols.lotCol] ?? '').split('/')[0].trim().toUpperCase();
+      if (!cellLot) continue;
+      const normCellLot = normalizeLotNumber(cellLot, inferredClient);
+      if (cellLot === q || normCellLot === normQ || (q.length >= 5 && (cellLot.includes(q) || normCellLot.includes(normQ)))) {
+        const m = String(r[cols.modelCol] ?? '').trim();
+        if (m) {
+          document.getElementById('defModel').value = m;
+          return;
+        }
+      }
+    }
+  }
+  const found = reportData.find(item => item.lot.toUpperCase() === q || item.lot.toUpperCase() === normQ) ||
+                reportData.find(item => (item.lot.toUpperCase().includes(q) || item.lot.toUpperCase().includes(normQ)) && q.length >= 5);
+  if (found && found.model) {
+    document.getElementById('defModel').value = found.model;
+  }
+}
+
+function autoDetectDefectRoom(eq) {
+  const v = String(eq || '').trim().toUpperCase();
+  if (!v) return;
+  for (const [roomName, layout] of Object.entries(ROOM_LAYOUTS)) {
+    for (const row of layout.rows) {
+      if (row.includes(v)) {
+        document.getElementById('defRoom').value = roomName.replace('룸', '');
+        return;
+      }
+    }
+  }
+  if (v.startsWith('1-')) document.getElementById('defRoom').value = '1';
+  else if (v.startsWith('Y')) document.getElementById('defRoom').value = '4';
+  else if (v.startsWith('3-')) document.getElementById('defRoom').value = '3';
+}
+
+function applyLogEntryToDefectForm(entry) {
+  if (!entry) return;
+  if (entry.date) document.getElementById('defDate').value = entry.date;
+  if (entry.model) document.getElementById('defModel').value = entry.model;
+  if (entry.lot) document.getElementById('defLot').value = entry.lot;
+  if (entry.equip) document.getElementById('defEquip').value = entry.equip;
+  if (entry.room) document.getElementById('defRoom').value = entry.room;
+  if (entry.shift) document.getElementById('defShift').value = entry.shift;
+  if (entry.checker) document.getElementById('defChecker').value = entry.checker;
+  if (entry.worker) document.getElementById('defLastWorker').value = entry.worker;
+  if (entry.loadCnt) document.getElementById('defLoad').value = entry.loadCnt;
+  if (entry.freq) document.getElementById('defFreq').value = entry.freq;
+  if (entry.setter) document.getElementById('defSetter').value = entry.setter;
+  setDefectNowTime();
+}
+
+function moveLogToDefect(id) {
+  const target = logEntries.find(x => x.id === id);
+  if (!target) {
+    showToast('해당 일지 항목을 찾을 수 없습니다.');
+    return;
+  }
+  applyLogEntryToDefectForm(target);
+  const defectTabBtn = document.querySelectorAll('.nav-btn')[2];
+  switchTab('defect', defectTabBtn);
+  showToast('선택한 일지 데이터를 부적합 입력칸으로 불러왔습니다.');
+}
+
+function fillDefectFromLatestLog() {
+  if (!logEntries || logEntries.length === 0) {
+    showToast('불러올 최근 일지가 없습니다.');
+    return;
+  }
+  const latest = logEntries[0];
+  if (latest.date) document.getElementById('defDate').value = latest.date;
+  if (latest.model) document.getElementById('defModel').value = latest.model;
+  if (latest.lot) document.getElementById('defLot').value = latest.lot;
+  if (latest.equip) document.getElementById('defEquip').value = latest.equip;
+  if (latest.room) document.getElementById('defRoom').value = latest.room;
+  if (latest.shift) document.getElementById('defShift').value = latest.shift;
+  if (latest.checker) document.getElementById('defChecker').value = latest.checker;
+  if (latest.worker) document.getElementById('defLastWorker').value = latest.worker;
+  if (latest.loadCnt) document.getElementById('defLoad').value = latest.loadCnt;
+  if (latest.freq) document.getElementById('defFreq').value = latest.freq;
+  if (latest.setter) document.getElementById('defSetter').value = latest.setter;
+  setDefectNowTime();
+  showToast('최근 작성한 일지 내용을 불러왔습니다.');
+}
+
+function saveDefectEntry() {
+  const dateVal = document.getElementById('defDate').value;
+  const model = document.getElementById('defModel').value.trim();
+  const rawLot = document.getElementById('defLot').value.trim();
+  const lot = normalizeLotNumber(rawLot, '');
+  const defectType = document.getElementById('defType').value;
+  const firstLot = document.getElementById('defFirstLot').value;
+  const topBottom = document.getElementById('defTopBottom').value;
+  const equip = document.getElementById('defEquip').value.trim().toUpperCase();
+  const room = document.getElementById('defRoom').value;
+  const shift = document.getElementById('defShift').value;
+  const checker = document.getElementById('defChecker').value.trim();
+  const symptom1 = document.getElementById('defSymptom1').value.trim();
+  const symptom2 = document.getElementById('defSymptom2').value.trim();
+  const foundTime = document.getElementById('defFoundTime').value;
+  const actionTime = document.getElementById('defActionTime').value;
+  const lastWorker = document.getElementById('defLastWorker').value.trim();
+  const stripSame = document.getElementById('defStripSame').value;
+  const receiver = document.getElementById('defReceiver').value.trim();
+  const loadCnt = document.getElementById('defLoad').value.trim();
+  const freq = document.getElementById('defFreq').value;
+  const actionDone = document.getElementById('defActionDone').value;
+  const shuttle1 = document.getElementById('defShuttle1').value.trim();
+  const shuttle2 = document.getElementById('defShuttle2').value.trim();
+  const actionDetail = document.getElementById('defActionDetail').value.trim();
+  const note = document.getElementById('defNote').value.trim();
+  const jigPhoto = document.getElementById('defJigPhoto').value.trim();
+  const setter = document.getElementById('defSetter').value.trim();
+
+  if (!lot && !model && !equip && !symptom1) {
+    showToast('로트번호, 모델명, 설비호기 또는 부적합 현상을 입력해주세요.');
+    return;
+  }
+
+  defectEntries.unshift({
+    id: Date.now(),
+    date: dateVal,
+    model,
+    lot,
+    defectType,
+    firstLot,
+    topBottom,
+    equip,
+    room,
+    shift,
+    checker,
+    symptom1,
+    symptom2,
+    foundTime,
+    actionTime,
+    lastWorker,
+    stripSame,
+    receiver,
+    loadCnt,
+    freq,
+    actionDone,
+    shuttle1,
+    shuttle2,
+    actionDetail,
+    note,
+    jigPhoto,
+    setter
+  });
+  localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
+
+  document.getElementById('defLot').value = '';
+  document.getElementById('defModel').value = '';
+  document.getElementById('defEquip').value = '';
+  document.getElementById('defSymptom1').value = '';
+  document.getElementById('defSymptom2').value = '';
+  document.getElementById('defActionTime').value = '';
+  document.getElementById('defLoad').value = '';
+  document.getElementById('defShuttle1').value = '';
+  document.getElementById('defShuttle2').value = '';
+  document.getElementById('defActionDetail').value = '';
+  document.getElementById('defNote').value = '';
+  document.getElementById('defJigPhoto').value = '';
+
+  renderDefects();
+  showToast('부적합 내역이 저장되었습니다.');
+}
+
+function updateDefectCell(id, field, value) {
+  const target = defectEntries.find(x => x.id === id);
+  if (!target) return;
+  target[field] = value;
+  if (field === 'equip' && value.trim()) {
+    const eqUp = value.trim().toUpperCase();
+    target.equip = eqUp;
+    for (const [roomName, layout] of Object.entries(ROOM_LAYOUTS)) {
+      for (const row of layout.rows) {
+        if (row.includes(eqUp)) {
+          target.room = roomName.replace('룸', '');
+          break;
+        }
+      }
+    }
+  }
+  localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
+}
+
+function deleteDefect(id) {
+  defectEntries = defectEntries.filter(x => x.id !== id);
+  localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
+  renderDefects();
+}
+
+function clearAllDefects() {
+  if (defectEntries.length === 0) {
+    showToast('비울 부적합 내역이 없습니다.');
+    return;
+  }
+  openConfirmModal(
+    '🗑️ 부적합 내역 비우기',
+    '저장된 부적합 내역을 모두 삭제하시겠습니까?',
+    () => {
+      defectEntries = [];
+      localStorage.removeItem('bbt_defect_entries');
+      renderDefects();
+      showToast('부적합 내역이 비워졌습니다.');
+    }
+  );
+}
+
+function renderDefects() {
+  const countEl = document.getElementById('defectCount');
+  const tbody = document.getElementById('defectTableBody');
+  if (!tbody) return;
+  if (countEl) countEl.textContent = defectEntries.length;
+
+  if (defectEntries.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="27" style="text-align:center; color:#94a3b8; padding:16px;">저장된 부적합 내역이 없습니다.</td></tr>';
+    return;
+  }
+
+  const ordered = [...defectEntries].reverse();
+  tbody.innerHTML = ordered.map(item => `
+    <tr>
+      <td><input class="cell-input" style="width:94px;" value="${escapeHtml(item.date)}" onchange="updateDefectCell(${item.id},'date',this.value)"></td>
+      <td><input class="cell-input" style="width:105px;" value="${escapeHtml(item.model)}" onchange="updateDefectCell(${item.id},'model',this.value)"></td>
+      <td><input class="cell-input" style="width:128px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateDefectCell(${item.id},'lot',this.value)"></td>
+      <td><input class="cell-input" style="width:84px; text-align:center;" value="${escapeHtml(item.defectType)}" onchange="updateDefectCell(${item.id},'defectType',this.value)"></td>
+      <td><input class="cell-input" style="width:74px; text-align:center;" value="${escapeHtml(item.firstLot)}" onchange="updateDefectCell(${item.id},'firstLot',this.value)"></td>
+      <td><input class="cell-input" style="width:48px; text-align:center;" value="${escapeHtml(item.topBottom)}" onchange="updateDefectCell(${item.id},'topBottom',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center; font-weight:700;" value="${escapeHtml(item.equip)}" onchange="updateDefectCell(${item.id},'equip',this.value); renderDefects();"></td>
+      <td><input class="cell-input" style="width:48px; text-align:center;" value="${escapeHtml(item.room)}" onchange="updateDefectCell(${item.id},'room',this.value)"></td>
+      <td><input class="cell-input" style="width:46px; text-align:center;" value="${escapeHtml(item.shift)}" onchange="updateDefectCell(${item.id},'shift',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.checker)}" onchange="updateDefectCell(${item.id},'checker',this.value)"></td>
+      <td><input class="cell-input" style="width:120px;" value="${escapeHtml(item.symptom1)}" onchange="updateDefectCell(${item.id},'symptom1',this.value)"></td>
+      <td><input class="cell-input" style="width:120px;" value="${escapeHtml(item.symptom2)}" onchange="updateDefectCell(${item.id},'symptom2',this.value)"></td>
+      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(item.foundTime)}" onchange="updateDefectCell(${item.id},'foundTime',this.value)"></td>
+      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(item.actionTime)}" onchange="updateDefectCell(${item.id},'actionTime',this.value)"></td>
+      <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.lastWorker)}" onchange="updateDefectCell(${item.id},'lastWorker',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.stripSame)}" onchange="updateDefectCell(${item.id},'stripSame',this.value)"></td>
+      <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.receiver)}" onchange="updateDefectCell(${item.id},'receiver',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.loadCnt)}" onchange="updateDefectCell(${item.id},'loadCnt',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.freq)}" onchange="updateDefectCell(${item.id},'freq',this.value)"></td>
+      <td><input class="cell-input" style="width:68px; text-align:center;" value="${escapeHtml(item.actionDone)}" onchange="updateDefectCell(${item.id},'actionDone',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.shuttle1)}" onchange="updateDefectCell(${item.id},'shuttle1',this.value)"></td>
+      <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.shuttle2)}" onchange="updateDefectCell(${item.id},'shuttle2',this.value)"></td>
+      <td><input class="cell-input" style="width:130px;" value="${escapeHtml(item.actionDetail)}" onchange="updateDefectCell(${item.id},'actionDetail',this.value)"></td>
+      <td><input class="cell-input" style="width:100px;" value="${escapeHtml(item.note)}" onchange="updateDefectCell(${item.id},'note',this.value)"></td>
+      <td><input class="cell-input" style="width:76px; text-align:center;" value="${escapeHtml(item.jigPhoto)}" onchange="updateDefectCell(${item.id},'jigPhoto',this.value)"></td>
+      <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.setter)}" onchange="updateDefectCell(${item.id},'setter',this.value)"></td>
+      <td style="text-align:center; padding:0 4px;"><button class="btn btn-sm" style="color:#ef4444; border-color:#fecaca;" onclick="deleteDefect(${item.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function copyAllDefectsTSV() {
+  if (defectEntries.length === 0) {
+    showToast('복사할 부적합 내역이 없습니다.');
+    return;
+  }
+  const ordered = [...defectEntries].reverse();
+  const lines = ordered.map(r => [
+    r.date || '',
+    r.model || '',
+    r.lot || '',
+    r.defectType || '',
+    r.firstLot || '',
+    r.topBottom || '',
+    r.equip || '',
+    r.room || '',
+    r.shift || '',
+    r.checker || '',
+    r.symptom1 || '',
+    r.symptom2 || '',
+    r.foundTime || '',
+    r.actionTime || '',
+    r.lastWorker || '',
+    r.stripSame || '',
+    r.receiver || '',
+    r.loadCnt || '',
+    r.freq || '',
+    r.actionDone || '',
+    r.shuttle1 || '',
+    r.shuttle2 || '',
+    r.actionDetail || '',
+    r.note || '',
+    r.jigPhoto || '',
+    r.setter || ''
+  ].join('	'));
+
+  copyText(lines.join('\n'), `전체 부적합 ${ordered.length}건이 복사되었습니다! 엑셀 A열에 붙여넣으세요.`);
+}
+
 function startApp() {
   initPinGate();
-  try { setNowTime(); } catch (e) {}
+  try { setNowTime(); setDefectNowTime(); } catch (e) {}
   try {
     if (savedGsheetUrl && document.getElementById('gsheetUrlInput')) {
       document.getElementById('gsheetUrlInput').value = savedGsheetUrl;
@@ -2409,6 +2950,7 @@ function startApp() {
   try { renderReportList(); } catch (e) {}
   try { renderRecentClients(); } catch (e) {}
   try { renderLogs(); } catch (e) {}
+  try { renderDefects(); } catch (e) {}
   try { renderAllEquipGrids(); } catch (e) {}
 }
 
