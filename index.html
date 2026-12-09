@@ -1040,14 +1040,14 @@
   <!-- 3. 설비현황 탭 -->
   <div id="page-equip" class="page">
     <div class="brush-bar">
-      <button class="brush-btn selected" data-brush="CYCLE" onclick="selectBrush('CYCLE', this)">🔄 순환</button>
-      <button class="brush-btn st-본설비" data-brush="본설비" onclick="selectBrush('본설비', this)">본설비</button>
-      <button class="brush-btn st-비가동" data-brush="비가동" onclick="selectBrush('비가동', this)">비가동</button>
-      <button class="brush-btn st-재검" data-brush="재검" onclick="selectBrush('재검', this)">재검</button>
-      <button class="brush-btn st-초물대기" data-brush="초물대기" onclick="selectBrush('초물대기', this)">초물대기</button>
-      <button class="brush-btn st-마감" data-brush="마감" onclick="selectBrush('마감', this)">마감</button>
-      <button class="brush-btn" data-brush="" onclick="selectBrush('', this)">⬜ 빈칸(못봄)</button>
-      <button class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
+      <button type="button" id="equipLockBtn" class="brush-btn" onclick="toggleEquipLock()" style="background:#e2e8f0; color:#0f172a; border-color:#64748b;">🔓 방지 OFF</button>
+      <button type="button" class="brush-btn st-본설비 selected" data-brush="본설비" onclick="selectBrush('본설비', this)">본설비</button>
+      <button type="button" class="brush-btn st-비가동" data-brush="비가동" onclick="selectBrush('비가동', this)">비가동</button>
+      <button type="button" class="brush-btn st-재검" data-brush="재검" onclick="selectBrush('재검', this)">재검</button>
+      <button type="button" class="brush-btn st-초물대기" data-brush="초물대기" onclick="selectBrush('초물대기', this)">초물대기</button>
+      <button type="button" class="brush-btn st-마감" data-brush="마감" onclick="selectBrush('마감', this)">마감</button>
+      <button type="button" class="brush-btn" data-brush="" onclick="selectBrush('', this)">⬜ 빈칸(못봄)</button>
+      <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
     </div>
 
     <div class="card">
@@ -1174,8 +1174,31 @@ const ROOM_LAYOUTS = {
   }
 };
 
-const CYCLE_ORDER = ['', '본설비', '비가동', '재검', '초물대기', '마감'];
-let currentBrush = 'CYCLE';
+let currentBrush = '본설비';
+let equipLockOn = false;
+
+function updateEquipLockUI() {
+  const btn = document.getElementById('equipLockBtn');
+  if (!btn) return;
+  if (equipLockOn) {
+    btn.textContent = '🔒 방지 ON';
+    btn.style.background = '#fee2e2';
+    btn.style.color = '#991b1b';
+    btn.style.borderColor = '#ef4444';
+  } else {
+    btn.textContent = '🔓 방지 OFF';
+    btn.style.background = '#e2e8f0';
+    btn.style.color = '#0f172a';
+    btn.style.borderColor = '#64748b';
+  }
+}
+
+function toggleEquipLock() {
+  equipLockOn = !equipLockOn;
+  triggerHaptic(equipLockOn ? [20, 30, 20] : 16);
+  updateEquipLockUI();
+  showToast(equipLockOn ? '설비 오조작 방지 ON (설비 클릭 잠금)' : '설비 오조작 방지 OFF (설비 클릭 가능)');
+}
 let equipStatus = JSON.parse(localStorage.getItem('bbt_equip_status') || '{}');
 let reportData = JSON.parse(localStorage.getItem('bbt_report_data') || '[]');
 let logEntries = JSON.parse(localStorage.getItem('bbt_log_entries') || '[]');
@@ -2551,19 +2574,15 @@ function selectBrush(brush, btn) {
 }
 
 function toggleEquipStatus(eqId) {
-  triggerHaptic(18);
-  let nextStatus = '';
-  if (currentBrush === 'CYCLE') {
-    const cur = equipStatus[eqId] || '';
-    const nextIdx = (CYCLE_ORDER.indexOf(cur) + 1) % CYCLE_ORDER.length;
-    nextStatus = CYCLE_ORDER[nextIdx];
-    if (nextStatus) equipStatus[eqId] = nextStatus;
-    else delete equipStatus[eqId];
-  } else {
-    nextStatus = currentBrush || '';
-    if (nextStatus) equipStatus[eqId] = nextStatus;
-    else delete equipStatus[eqId];
+  if (equipLockOn) {
+    triggerHaptic(12);
+    showToast('방지 ON 상태입니다. 설비가 변경되지 않았습니다.');
+    return;
   }
+  triggerHaptic(18);
+  const nextStatus = currentBrush || '';
+  if (nextStatus) equipStatus[eqId] = nextStatus;
+  else delete equipStatus[eqId];
   localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
   renderAllEquipGrids();
 }
