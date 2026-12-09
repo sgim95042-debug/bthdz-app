@@ -465,6 +465,37 @@
     z-index: 10000;
     display: none;
   }
+
+  .file-drop-box {
+    border: 1.5px dashed #2563eb;
+    background: #eff6ff;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .sheet-tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 6px 0;
+  }
+  .sheet-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sheet-btn.active {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+  }
+
 </style>
 </head>
 <body>
@@ -528,9 +559,40 @@
           <button class="btn btn-danger btn-sm" onclick="requestResetAllData()">🗑️ 일지·설비 전체초기화</button>
         </div>
       </div>
-      <textarea id="reportPasteArea" rows="3" placeholder="엑셀 [업무보고] 시트에서 범위를 복사(Ctrl+C)한 뒤 여기에 그대로 붙여넣으세요. (거래처·모델명·로트번호 자동 추출)"></textarea>
+      <div class="file-drop-box" style="border-color:#059669; background:#ecfdf5;">
+        <div style="font-size:12px; font-weight:800; color:#065f46; margin-bottom:4px;">📗 구글 스프레드시트 시트 직접 연결 (보기 · 자동동기화 검색)</div>
+        <div style="font-size:11px; color:#334155; margin-bottom:6px;">
+          구글 스프레드시트 주소(URL)를 붙여넣으면 <b>시트 화면 자체를 띄우거나</b>, 시트 데이터를 자동 동기화해 검색·일지 이동까지 바로 쓸 수 있습니다.
+        </div>
+        <div style="display:flex; gap:5px; margin-bottom:5px;">
+          <input type="text" id="gsheetUrlInput" placeholder="https://docs.google.com/spreadsheets/d/..." style="flex:1; font-size:11.5px;">
+          <button type="button" class="btn btn-success btn-sm" onclick="connectGoogleSheet()">🔗 시트 연결</button>
+        </div>
+        <div style="display:flex; gap:5px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" onclick="toggleGsheetEmbed()">🖼️ 시트 원본 화면 열기/닫기</button>
+          <button type="button" class="btn btn-sm" onclick="syncGoogleSheetData()">🔄 시트 데이터 새로고침</button>
+          <button type="button" class="btn btn-sm" style="color:#ef4444;" onclick="disconnectGoogleSheet()">연결 해제</button>
+        </div>
+        <div id="gsheetEmbedWrap" style="display:none; margin-top:8px; border:1px solid #94a3b8; border-radius:6px; overflow:hidden; background:#fff;">
+          <iframe id="gsheetIframe" src="" style="width:100%; height:58vh; border:none;"></iframe>
+        </div>
+      </div>
+
+      <div class="file-drop-box">
+        <div style="font-size:12px; font-weight:800; color:#1e3a8a; margin-bottom:4px;">📂 엑셀 파일(.xlsx) 바로 열기 (폰에서 보기·검색용)</div>
+        <div style="font-size:11px; color:#475569; margin-bottom:6px;">
+          엑셀 파일 자체를 선택해 병합 셀·셀 값·색상 그대로 불러온 뒤 아래 검색창에서 바로 찾으실 수 있습니다.
+        </div>
+        <input type="file" id="xlsxFileInput" accept=".xlsx,.xls,.csv,.txt" onchange="handleExcelFileSelect(event)" style="font-size:11.5px; padding:5px;">
+        <div id="xlsxSheetBar" class="sheet-tab-bar"></div>
+      </div>
+
+            <div style="font-size:11.5px; color:#334155; margin-bottom:5px;">
+        다운로드한 <b>.html</b> 파일을 브라우저(크롬·삼성인터넷 등)에서 직접 연 뒤, 엑셀에서 복사한 내용을 아래 칸에 <b>직접 붙여넣기(Ctrl+V 또는 길게 눌러 붙여넣기)</b> 하시면 됩니다.
+      </div>
+      <textarea id="reportPasteArea" rows="4" placeholder="엑셀에서 복사한 원본 내용을 여기에 그대로 붙여넣으세요."></textarea>
       <div style="display:flex; gap:6px; margin-top:6px;">
-        <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="parsePastedReport()">📥 붙여넣기 적용</button>
+        <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="parsePastedReport()">📥 원본 그대로 적용</button>
         <button class="btn btn-danger" onclick="clearReport()">업무보고 비우기</button>
       </div>
     </div>
@@ -1159,89 +1221,62 @@ function normalizeClientLabel(val) {
   const s = String(val || '').trim();
   if (!s) return '';
   if (/대덕|dde/i.test(s)) return 'DDE';
-  if (/해성|haesung|ds/i.test(s) && !/^\d/.test(s)) return '해성';
+  if (/해성|haesung/i.test(s)) return '해성';
   if (/kcc/i.test(s)) return 'KCC';
   return s;
 }
 
-function isClientToken(val) {
-  const s = String(val || '').trim();
-  return /^(KCC|DDE|대덕|대덕전자|해성|해성디에스|해성DS|HAESUNG)$/i.test(s);
-}
-
-function isEquipOrQtyToken(val) {
-  const s = String(val || '').trim();
-  if (!s) return true;
-  // 호기 + 수량(예: 2-59 10(2), 3-1, Y5, 1-14 4(1))
-  if (/^[1-4Y]-?\d+(\s+\d+(\(\d+\))?)?$/i.test(s)) return true;
-  // 날짜/시간
-  if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return true;
-  // 순수 숫자 또는 콤마 숫자 또는 10(2) 형태 수량
-  if (/^\d{1,3}(,\d{3})*$|^\d+$|^\d+\(\d+\)$/.test(s)) return true;
-  // 상태/공정/조/룸 텍스트
-  if (/^(초물|초물대기|검사전|본설비|비가동|재검|마감|완료|대기|진행|불량|양품|합격|[1-4]룸|주간|야간|A조|B조|C조|호기|설비|상태|비고|특이사항|양산|샘플|개발|재작업|선별|출하|입고|홀딩|HOLD)$/i.test(s)) return true;
-  // 작업자 한글 이름(2~4글자)
-  if (/^[가-힣]{2,4}$/.test(s)) return true;
-  return false;
-}
-
-function isLotByAnyVendor(val) {
-  const raw = String(val || '').trim();
-  const s = raw.split('/')[0].trim();
+function isStrongLotToken(val) {
+  const s = String(val || '').split('/')[0].trim();
   if (!s || s.length < 4) return false;
-  if (isClientToken(s) || isEquipOrQtyToken(s)) return false;
-
-  // 슬래시(/)로 묶인 복수 로트
-  if (raw.includes('/') && raw.split('/').filter(Boolean).length >= 2) return true;
-
-  // KCC 로트: B + 숫자 + 하이픈, 또는 -0000-
+  if (/^[1-4Y]-?\d+(\s+\d+\(\d+\))?$/i.test(s)) return false;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return false;
+  if (/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)) return false;
+  if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG|초물|검사전|본설비|비가동|재검|마감|[1-4]룸)$/i.test(s)) return false;
+  if (/^\d{5,}[A-Za-z]$/.test(s)) return false;
+  // KCC 로트: B로 시작하고 숫자+하이픈 조합(예: B90313-03-01, B92721-01-0000-01)
   if (/^B\d{4,6}-\d{1,4}(?:-\d{1,4})*$/i.test(s)) return true;
   if (s.includes('-0000-')) return true;
-
-  // 대덕(DDE) 로트: Q오더(Q...S 또는 Q+숫자6자리이상), 숫자6~7자리-숫자3~5자리+선택영문, 10자리이상 숫자+선택영문
-  if (/^Q[A-Za-z0-9_-]{5,}$/i.test(s) && /\d{4,}/.test(s)) return true;
-  if (/^\d{6,8}-\d{3,5}[A-Za-z0-9]*$/i.test(s)) return true;
-  if (/^\d{9,}[A-Za-z0-9]*$/i.test(s)) return true;
-
-  // 해성 로트: 숫자 5자리 이상 + 영문 1~4자리(예: 65123A), 영문 1~3자리 + 숫자 6자리 이상, 숫자 5~8자리-영문/숫자
-  if (/^\d{5,}[A-Za-z]{1,4}\d*$/i.test(s)) return true;
-  if (/^[A-Za-z]{1,3}\d{6,}[A-Za-z0-9_-]*$/i.test(s)) return true;
-  if (/^\d{5,8}-[A-Za-z0-9]{1,6}(?:-[A-Za-z0-9]{1,6})*$/i.test(s)) return true;
-
-  // 하이픈 2개 이상 조합
-  if (/^[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+$/.test(s)) return true;
-
+  // Q오더 / 대덕 로트: Q로 시작하거나 긴 숫자+영문 조합(예: Q0741700002S, 1352392-0006S)
+  if (/^Q[A-Za-z0-9_-]{4,}$/i.test(s) && /\d/.test(s)) return true;
+  if (/^\d{6,}[A-Za-z0-9_-]*$/.test(s) && /\d/.test(s)) return true;
   return false;
-}
-
-function isModelByAnyVendor(val) {
-  const s = String(val || '').trim();
-  if (!s || s.length < 2) return false;
-  if (isClientToken(s) || isEquipOrQtyToken(s)) return false;
-  if (isLotByAnyVendor(s)) return false;
-  return /[A-Za-z0-9가-힣]/.test(s) && !/^\d+$/.test(s);
-}
-
-function isHaesungModelLike(val) {
-  return isModelByAnyVendor(val);
-}
-
-function isStrongLotToken(val) {
-  return isLotByAnyVendor(val);
 }
 
 function isLikelyLotToken(val) {
-  return isLotByAnyVendor(val);
+  const s = String(val || '').split('/')[0].trim();
+  if (!s || s.length < 3) return false;
+  if (/^[1-4Y]-?\d+(\s+\d+\(\d+\))?$/i.test(s)) return false;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return false;
+  if (/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)) return false;
+  if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG|초물|검사전|본설비|비가동|재검|마감|[1-4]룸)$/i.test(s)) return false;
+  // 2HN-1204 같은 모델명 패턴(앞자리 숫자+영문 1~3글자 + '-' + 3~5자리 숫자)은 모델명으로 취급
+  if (/^\d[A-Za-z]{1,3}-\d{3,5}$/i.test(s)) return false;
+  if (isStrongLotToken(s)) return true;
+  if (/^[A-Za-z]{1,5}\d{2,}[A-Za-z0-9_-]*$/.test(s)) return true;
+  if (/^\d{4,}[A-Za-z]{1,3}\d*[A-Za-z0-9_-]*$/.test(s)) return true;
+  return false;
 }
 
 function isLikelyModelToken(val) {
-  return isModelByAnyVendor(val);
+  const s = String(val || '').trim();
+  if (!s || s.length < 2) return false;
+  if (/^[1-4Y]-?\d+(\s+\d+\(\d+\))?$/i.test(s)) return false;
+  if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG|초물|검사전|본설비|비가동|재검|마감|[1-4]룸)$/i.test(s)) return false;
+  if (/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)) return false;
+  if (isLikelyLotToken(s)) return false;
+  return /[A-Za-z가-힣]/.test(s);
 }
 
 function isNonModelText(val) {
   const s = String(val || '').trim();
   if (!s) return true;
-  return isClientToken(s) || isEquipOrQtyToken(s);
+  if (/^[1-4Y]-?\d+(\s+\d+\(\d+\))?$/i.test(s)) return true;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return true;
+  if (/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)) return true;
+  if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG|초물|초물대기|검사전|본설비|비가동|재검|마감|완료|대기|진행|불량|양품|합격|[1-4]룸|주간|야간|A조|B조|C조)$/i.test(s)) return true;
+  if (/^[가-힣]{2,4}$/.test(s)) return true; // 작업자/셋팅자 한글 이름 제외
+  return false;
 }
 
 let rawExcelRows = JSON.parse(localStorage.getItem('bbt_raw_excel_rows') || '[]');
@@ -1260,8 +1295,8 @@ function detectHeaderColumns(rows) {
   for (let i = 0; i < Math.min(rows.length, 10); i++) {
     const r = rows[i] || [];
     const clientCol = r.findIndex(v => /거래처|고객사|구분/.test(String(v || '')));
-    const modelCol = r.findIndex(v => /모델|model|품명|기종|제품/i.test(String(v || '')));
-    const lotCol = r.findIndex(v => /로트|lot|작업지시|오더|order/i.test(String(v || '')));
+    const modelCol = r.findIndex(v => /모델|model|품명|기종/i.test(String(v || '')));
+    const lotCol = r.findIndex(v => /로트|lot/i.test(String(v || '')));
     if (modelCol !== -1 || lotCol !== -1 || clientCol !== -1) {
       return { clientCol, modelCol, lotCol, headerRow: i };
     }
@@ -1269,127 +1304,85 @@ function detectHeaderColumns(rows) {
   return { clientCol: -1, modelCol: -1, lotCol: -1, headerRow: -1 };
 }
 
-function pickModelAndLotFromCells(cells, excludeSet = new Set()) {
-  let model = '';
-  let lot = '';
-  const cleaned = (Array.isArray(cells) ? cells : [])
-    .map(c => String(c || '').trim())
-    .filter(v => v && !excludeSet.has(v) && !isClientToken(v) && !isEquipOrQtyToken(v));
-
-  for (const v of cleaned) {
-    if (!lot && isLotByAnyVendor(v)) {
-      lot = v.split('/')[0].trim();
-    }
-  }
-
-  for (const v of cleaned) {
-    if (!model && v !== lot && v.split('/')[0].trim() !== lot && isModelByAnyVendor(v)) {
-      model = v;
-    }
-  }
-
-  return { model, lot };
-}
-
 function extractRowQuickInfo(r, rowIdx) {
-  const rows = Array.isArray(rawExcelRows) ? rawExcelRows : [];
-  const currRow = Array.isArray(r) ? r : [];
-  const cols = detectHeaderColumns(rows);
-
   let client = '';
   let model = '';
   let lot = '';
 
-  // 1) 헤더 열이 명확할 때 각 컬럼의 값을 역할(모델 vs 로트)에 맞춰 정확히 배치
+  const cols = detectHeaderColumns(rawExcelRows || []);
   if (cols.headerRow !== -1 && rowIdx > cols.headerRow) {
-    if (cols.clientCol !== -1 && currRow[cols.clientCol]) {
-      client = normalizeClientLabel(currRow[cols.clientCol]);
+    if (cols.clientCol !== -1 && r[cols.clientCol]) {
+      client = normalizeClientLabel(r[cols.clientCol]);
     }
-    if (cols.modelCol !== -1 && currRow[cols.modelCol]) {
-      const mv = String(currRow[cols.modelCol]).trim();
-      if (mv && !isNonModelText(mv)) {
-        if (isLotByAnyVendor(mv) && !isModelByAnyVendor(mv)) {
-          if (!lot) lot = mv.split('/')[0].trim();
-        } else {
-          model = mv;
+    if (cols.modelCol !== -1 && r[cols.modelCol]) {
+      model = String(r[cols.modelCol]).trim();
+    }
+    if (cols.lotCol !== -1 && r[cols.lotCol]) {
+      lot = String(r[cols.lotCol]).split('/')[0].trim();
+    }
+  }
+
+  for (let k = rowIdx; k >= 0; k--) {
+    const row = rawExcelRows[k] || [];
+    for (const cell of row) {
+      const v = String(cell || '').trim();
+      if (!v) continue;
+      if (!client && /^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(v)) {
+        client = normalizeClientLabel(v);
+      }
+      if (k === rowIdx && (!lot || !model)) {
+        if (!lot && isStrongLotToken(v)) {
+          lot = String(v).split('/')[0].trim();
+        } else if (!model && !isNonModelText(v) && !isStrongLotToken(v) && isLikelyModelToken(v)) {
+          model = v;
         }
       }
     }
-    if (cols.lotCol !== -1 && currRow[cols.lotCol]) {
-      const lv = String(currRow[cols.lotCol]).split('/')[0].trim();
-      if (lv && !isNonModelText(lv)) {
-        if (isModelByAnyVendor(lv) && !isLotByAnyVendor(lv)) {
-          if (!model) model = lv;
-        } else {
-          lot = lv;
-        }
+    if (client && (k < rowIdx)) break;
+  }
+
+  if (kFallbackNeeded(rowIdx, lot, model)) {
+    const row = rawExcelRows[rowIdx] || [];
+    for (const cell of row) {
+      const v = String(cell || '').trim();
+      if (!v || v === model || v === lot) continue;
+      if (!lot && isLikelyLotToken(v)) {
+        lot = String(v).split('/')[0].trim();
+      } else if (!model && !isNonModelText(v) && !isLikelyLotToken(v) && isLikelyModelToken(v)) {
+        model = v;
       }
     }
   }
 
-  // 2) 행 내 고객사 확인
-  for (const cell of currRow) {
-    const v = String(cell || '').trim();
-    if (!client && isClientToken(v)) {
-      client = normalizeClientLabel(v);
-      break;
-    }
-  }
-
-  // 3) 현재 행에서 비어있는 model / lot 채우기
-  if (!model || !lot) {
-    const exclude = new Set([model, lot].filter(Boolean));
-    const picked = pickModelAndLotFromCells(currRow, exclude);
-    if (!model && picked.model) model = picked.model;
-    if (!lot && picked.lot) lot = picked.lot;
-  }
-
-  // 4) 위쪽 행에서 고객사 및 병합셀 모델명 보완
-  if (!client) {
-    for (let k = rowIdx - 1; k >= 0; k--) {
-      const row = rows[k] || [];
-      for (const cell of row) {
-        const v = String(cell || '').trim();
-        if (isClientToken(v)) {
-          client = normalizeClientLabel(v);
-          break;
-        }
-      }
-      if (client) break;
+  // 만약 model이 로트처럼 보이고 lot이 비어있다면, 행 내 다른 로트 후보가 있는지 재확인
+  if (!lot && model && isLikelyLotToken(model)) {
+    const row = rawExcelRows[rowIdx] || [];
+    const otherLot = row.map(c => String(c || '').trim()).find(v => v && v !== model && isLikelyLotToken(v));
+    if (otherLot) {
+      lot = otherLot.split('/')[0].trim();
     }
   }
 
   if (!model) {
     for (let k = rowIdx - 1; k >= 0; k--) {
-      const row = rows[k] || [];
+      const row = rawExcelRows[k] || [];
       let rowClient = '';
+      let rowModel = '';
       for (const cell of row) {
         const v = String(cell || '').trim();
-        if (isClientToken(v)) {
+        if (!v) continue;
+        if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(v)) {
           rowClient = normalizeClientLabel(v);
-          break;
+        } else if (!rowModel && !isNonModelText(v) && !isStrongLotToken(v) && isLikelyModelToken(v)) {
+          rowModel = v;
         }
       }
       if (rowClient && client && rowClient !== client) break;
-
-      if (cols.modelCol !== -1 && row[cols.modelCol]) {
-        const mv = String(row[cols.modelCol]).trim();
-        if (mv && !isNonModelText(mv) && isModelByAnyVendor(mv) && mv !== lot) {
-          model = mv;
-          break;
-        }
-      }
-
-      const pickedUp = pickModelAndLotFromCells(row, new Set([lot].filter(Boolean)));
-      if (pickedUp.model) {
-        model = pickedUp.model;
+      if (rowModel) {
+        model = rowModel;
         break;
       }
     }
-  }
-
-  if (model && lot && model === lot) {
-    model = '';
   }
 
   const resolvedClient = client || 'KCC';
@@ -1397,6 +1390,9 @@ function extractRowQuickInfo(r, rowIdx) {
   return { client: resolvedClient, model, lot: formattedLot };
 }
 
+function kFallbackNeeded(rowIdx, lot, model) {
+  return (!lot || !model) && Array.isArray(rawExcelRows[rowIdx]);
+}
 function highlightMatch(text, q) {
   const str = String(text ?? '');
   const query = String(q ?? '');
@@ -1478,11 +1474,447 @@ function renderRawPasteGrid() {
       if (!val) {
         tds += `<td class="empty-cell"></td>`;
       } else {
-        tds += `<td>${highlightMatch(val, q)}</td>`;
+        const bg = (window._rawExcelColors && window._rawExcelColors[idx] && window._rawExcelColors[idx][c]) ? ` style="background:${window._rawExcelColors[idx][c]};"` : '';
+        tds += `<td${bg}>${highlightMatch(val, q)}</td>`;
       }
     }
     return `<tr>${tds}</tr>`;
   }).join('');
+}
+
+
+
+// 구글 스프레드시트 URL/ID 연결 및 시트 원본 임베드 + 데이터 동기화
+let savedGsheetUrl = localStorage.getItem('bbt_gsheet_url') || '';
+
+function parseGoogleSheetUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  const idMatch = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  const sheetId = idMatch ? idMatch[1] : (/^[a-zA-Z0-9-_]{20,}$/.test(s) ? s : '');
+  const gidMatch = s.match(/[#&?]gid=(\d+)/);
+  const gid = gidMatch ? gidMatch[1] : '0';
+  return { sheetId, gid };
+}
+
+function connectGoogleSheet() {
+  const inp = document.getElementById('gsheetUrlInput');
+  const raw = inp ? inp.value.trim() : '';
+  const { sheetId, gid } = parseGoogleSheetUrl(raw);
+  if (!sheetId) {
+    showToast('올바른 구글 스프레드시트 주소(URL)를 입력해 주세요.');
+    return;
+  }
+  savedGsheetUrl = raw;
+  localStorage.setItem('bbt_gsheet_url', savedGsheetUrl);
+
+  const embedWrap = document.getElementById('gsheetEmbedWrap');
+  const iframe = document.getElementById('gsheetIframe');
+  if (embedWrap && iframe) {
+    iframe.src = `https://docs.google.com/spreadsheets/d/${sheetId}/edit?usp=sharing&rm=minimal#gid=${gid}`;
+    embedWrap.style.display = 'block';
+  }
+
+  syncGoogleSheetData();
+}
+
+function toggleGsheetEmbed() {
+  const embedWrap = document.getElementById('gsheetEmbedWrap');
+  const iframe = document.getElementById('gsheetIframe');
+  if (!embedWrap || !iframe) return;
+  if (embedWrap.style.display === 'none') {
+    const raw = (document.getElementById('gsheetUrlInput')?.value || savedGsheetUrl || '').trim();
+    const { sheetId, gid } = parseGoogleSheetUrl(raw);
+    if (!sheetId) {
+      showToast('먼저 구글 스프레드시트 주소를 입력해 주세요.');
+      return;
+    }
+    if (!iframe.src || !iframe.src.includes(sheetId)) {
+      iframe.src = `https://docs.google.com/spreadsheets/d/${sheetId}/edit?usp=sharing&rm=minimal#gid=${gid}`;
+    }
+    embedWrap.style.display = 'block';
+  } else {
+    embedWrap.style.display = 'none';
+  }
+}
+
+function disconnectGoogleSheet() {
+  savedGsheetUrl = '';
+  localStorage.removeItem('bbt_gsheet_url');
+  const inp = document.getElementById('gsheetUrlInput');
+  if (inp) inp.value = '';
+  const embedWrap = document.getElementById('gsheetEmbedWrap');
+  const iframe = document.getElementById('gsheetIframe');
+  if (iframe) iframe.src = '';
+  if (embedWrap) embedWrap.style.display = 'none';
+  showToast('구글 스프레드시트 연결이 해제되었습니다.');
+}
+
+function parseCsvGrid(csvText) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    const next = csvText[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(cell.trim());
+        cell = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(cell.trim());
+        rows.push(row);
+        row = [];
+        cell = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(cell.trim());
+        rows.push(row);
+        row = [];
+        cell = '';
+      } else {
+        cell += ch;
+      }
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    rows.push(row);
+  }
+  return rows.filter(r => r.some(c => c !== ''));
+}
+
+async function syncGoogleSheetData() {
+  const raw = (document.getElementById('gsheetUrlInput')?.value || savedGsheetUrl || '').trim();
+  const { sheetId, gid } = parseGoogleSheetUrl(raw);
+  if (!sheetId) {
+    showToast('구글 스프레드시트 주소를 먼저 입력해 주세요.');
+    return;
+  }
+  try {
+    const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`;
+    const res = await fetch(csvUrl);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const csvText = await res.text();
+    if (csvText.trim().startsWith('<!DOCTYPE html') || csvText.includes('ServiceLogin')) {
+      showToast('시트 원본 화면은 연결되었으나, 검색 연동은 [링크 있는 모든 사용자 보기] 공유가 필요합니다.');
+      return;
+    }
+    const rows = parseCsvGrid(csvText);
+    if (rows.length > 0) {
+      rawExcelRows = rows;
+      window._rawExcelColors = [];
+      try { localStorage.setItem('bbt_raw_excel_rows', JSON.stringify(rawExcelRows)); } catch (e) {}
+      renderRawPasteGrid();
+      showToast(`구글 시트 동기화 완료! (${rows.length}행 불러옴)`);
+    }
+  } catch (err) {
+    console.warn(err);
+    showToast('시트 원본 화면을 열었습니다. (자동 검색 연동은 시트 공유 설정 확인)');
+  }
+}
+
+// 순수 JS 경량 .xlsx(ZIP/XML) 파서 (외부 라이브러리 없이 폰 브라우저 오프라인 지원)
+let loadedWorkbookSheets = JSON.parse(localStorage.getItem('bbt_xlsx_sheets') || '[]');
+let activeSheetIndex = Number(localStorage.getItem('bbt_xlsx_active_sheet') || '0');
+
+function colLettersToIndex(colStr) {
+  let idx = 0;
+  for (let i = 0; i < colStr.length; i++) {
+    idx = idx * 26 + (colStr.charCodeAt(i) - 64);
+  }
+  return Math.max(0, idx - 1);
+}
+
+function parseCellRef(ref) {
+  const m = String(ref || '').match(/^([A-Z]+)(\d+)$/i);
+  if (!m) return null;
+  return { row: parseInt(m[2], 10) - 1, col: colLettersToIndex(m[1].toUpperCase()) };
+}
+
+async function decompressDeflateRaw(u8) {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('이 브라우저는 압축 해제를 지원하지 않습니다.');
+  }
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter();
+  writer.write(u8);
+  writer.close();
+  const buf = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+async function extractZipEntries(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const bytes = new Uint8Array(arrayBuffer);
+  const entries = {};
+  let offset = 0;
+  const decoder = new TextDecoder('utf-8');
+
+  while (offset + 30 <= bytes.length) {
+    const sig = view.getUint32(offset, true);
+    if (sig !== 0x04034b50) break;
+    const method = view.getUint16(offset + 8, true);
+    const compSize = view.getUint32(offset + 18, true);
+    const nameLen = view.getUint16(offset + 26, true);
+    const extraLen = view.getUint16(offset + 28, true);
+    const nameBytes = bytes.slice(offset + 30, offset + 30 + nameLen);
+    const name = decoder.decode(nameBytes);
+    const dataStart = offset + 30 + nameLen + extraLen;
+    const compData = bytes.slice(dataStart, dataStart + compSize);
+
+    if (method === 0) {
+      entries[name] = compData;
+    } else if (method === 8) {
+      entries[name] = await decompressDeflateRaw(compData);
+    }
+    offset = dataStart + compSize;
+  }
+  return entries;
+}
+
+function decodeXmlText(u8) {
+  return new TextDecoder('utf-8').decode(u8);
+}
+
+async function parseXlsxBuffer(arrayBuffer) {
+  const entries = await extractZipEntries(arrayBuffer);
+  const decoder = new TextDecoder('utf-8');
+  const domParser = new DOMParser();
+
+  // sharedStrings.xml
+  const sharedStrings = [];
+  if (entries['xl/sharedStrings.xml']) {
+    const ssDoc = domParser.parseFromString(decodeXmlText(entries['xl/sharedStrings.xml']), 'application/xml');
+    const sis = ssDoc.getElementsByTagName('si');
+    for (let i = 0; i < sis.length; i++) {
+      const ts = sis[i].getElementsByTagName('t');
+      let txt = '';
+      for (let j = 0; j < ts.length; j++) txt += ts[j].textContent || '';
+      sharedStrings.push(txt);
+    }
+  }
+
+  // styles.xml 에서 배경색 매핑(간단 지원)
+  const fillColors = [];
+  if (entries['xl/styles.xml']) {
+    const stDoc = domParser.parseFromString(decodeXmlText(entries['xl/styles.xml']), 'application/xml');
+    const fills = stDoc.getElementsByTagName('fill');
+    for (let i = 0; i < fills.length; i++) {
+      const pf = fills[i].getElementsByTagName('patternFill')[0];
+      if (!pf) { fillColors.push(''); continue; }
+      const fg = pf.getElementsByTagName('fgColor')[0];
+      const rgb = fg ? (fg.getAttribute('rgb') || '') : '';
+      if (rgb && rgb.length >= 6 && !rgb.toUpperCase().startsWith('00')) {
+        fillColors.push('#' + rgb.slice(-6));
+      } else {
+        fillColors.push('');
+      }
+    }
+    const xfList = stDoc.getElementsByTagName('cellXfs');
+    var xfFillMap = [];
+    if (xfList.length > 0) {
+      const xfs = xfList[0].getElementsByTagName('xf');
+      for (let i = 0; i < xfs.length; i++) {
+        const fIdx = parseInt(xfs[i].getAttribute('fillId') || '0', 10);
+        xfFillMap.push(fillColors[fIdx] || '');
+      }
+    }
+  }
+
+  // workbook.xml 및 rels로 시트 이름과 xml 경로 매핑
+  const sheetInfos = [];
+  if (entries['xl/workbook.xml']) {
+    const wbDoc = domParser.parseFromString(decodeXmlText(entries['xl/workbook.xml']), 'application/xml');
+    const sheets = wbDoc.getElementsByTagName('sheet');
+    const relMap = {};
+    if (entries['xl/_rels/workbook.xml.rels']) {
+      const relDoc = domParser.parseFromString(decodeXmlText(entries['xl/_rels/workbook.xml.rels']), 'application/xml');
+      const rels = relDoc.getElementsByTagName('Relationship');
+      for (let i = 0; i < rels.length; i++) {
+        const id = rels[i].getAttribute('Id');
+        const target = rels[i].getAttribute('Target') || '';
+        const cleanTarget = target.replace(/^\/+/, '').replace(/^xl\//, '');
+        relMap[id] = 'xl/' + cleanTarget;
+      }
+    }
+    for (let i = 0; i < sheets.length; i++) {
+      const name = sheets[i].getAttribute('name') || `Sheet${i + 1}`;
+      const rId = sheets[i].getAttribute('r:id') || sheets[i].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      const path = relMap[rId] || `xl/worksheets/sheet${i + 1}.xml`;
+      sheetInfos.push({ name, path });
+    }
+  }
+
+  if (sheetInfos.length === 0) {
+    Object.keys(entries).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k)).sort().forEach((k, idx) => {
+      sheetInfos.push({ name: `Sheet${idx + 1}`, path: k });
+    });
+  }
+
+  const resultSheets = [];
+  for (const sInfo of sheetInfos) {
+    if (!entries[sInfo.path]) continue;
+    const wsDoc = domParser.parseFromString(decodeXmlText(entries[sInfo.path]), 'application/xml');
+    const cellMap = {}; // "r,c" -> { val, bg }
+    let maxR = 0, maxC = 0;
+
+    const cs = wsDoc.getElementsByTagName('c');
+    for (let i = 0; i < cs.length; i++) {
+      const cEl = cs[i];
+      const ref = cEl.getAttribute('r');
+      const pos = parseCellRef(ref);
+      if (!pos) continue;
+      const tAttr = cEl.getAttribute('t') || '';
+      const sAttr = parseInt(cEl.getAttribute('s') || '0', 10);
+      let val = '';
+
+      if (tAttr === 'inlineStr') {
+        const isEl = cEl.getElementsByTagName('is')[0];
+        if (isEl) {
+          const ts = isEl.getElementsByTagName('t');
+          for (let j = 0; j < ts.length; j++) val += ts[j].textContent || '';
+        }
+      } else {
+        const vEl = cEl.getElementsByTagName('v')[0];
+        const rawV = vEl ? (vEl.textContent || '') : '';
+        if (tAttr === 's') {
+          const idx = parseInt(rawV, 10);
+          val = sharedStrings[idx] !== undefined ? sharedStrings[idx] : '';
+        } else if (tAttr === 'b') {
+          val = rawV === '1' ? 'TRUE' : 'FALSE';
+        } else {
+          val = rawV;
+        }
+      }
+
+      const bg = (typeof xfFillMap !== 'undefined' && xfFillMap[sAttr]) ? xfFillMap[sAttr] : '';
+      cellMap[`${pos.row},${pos.col}`] = { val: String(val).trim(), bg };
+      if (pos.row > maxR) maxR = pos.row;
+      if (pos.col > maxC) maxC = pos.col;
+    }
+
+    // mergeCells 처리: 병합 영역의 값을 왼쪽 위 셀 값으로 채움
+    const merges = wsDoc.getElementsByTagName('mergeCell');
+    for (let i = 0; i < merges.length; i++) {
+      const refRange = merges[i].getAttribute('ref') || '';
+      const parts = refRange.split(':');
+      if (parts.length !== 2) continue;
+      const start = parseCellRef(parts[0]);
+      const end = parseCellRef(parts[1]);
+      if (!start || !end) continue;
+      const anchor = cellMap[`${start.row},${start.col}`] || { val: '', bg: '' };
+      for (let rr = start.row; rr <= end.row; rr++) {
+        for (let cc = start.col; cc <= end.col; cc++) {
+          const cur = cellMap[`${rr},${cc}`];
+          if (!cur || !cur.val) {
+            cellMap[`${rr},${cc}`] = { val: anchor.val, bg: (cur && cur.bg) || anchor.bg };
+          }
+          if (rr > maxR) maxR = rr;
+          if (cc > maxC) maxC = cc;
+        }
+      }
+    }
+
+    const gridRows = [];
+    const gridColors = [];
+    for (let rr = 0; rr <= maxR; rr++) {
+      const rArr = [];
+      const cArr = [];
+      for (let cc = 0; cc <= maxC; cc++) {
+        const item = cellMap[`${rr},${cc}`] || { val: '', bg: '' };
+        rArr.push(item.val);
+        cArr.push(item.bg);
+      }
+      if (rArr.some(x => x !== '')) {
+        gridRows.push(rArr);
+        gridColors.push(cArr);
+      }
+    }
+
+    resultSheets.push({ name: sInfo.name, rows: gridRows, colors: gridColors });
+  }
+
+  return resultSheets;
+}
+
+function renderSheetTabs() {
+  const bar = document.getElementById('xlsxSheetBar');
+  if (!bar) return;
+  if (!loadedWorkbookSheets || loadedWorkbookSheets.length <= 1) {
+    bar.innerHTML = '';
+    return;
+  }
+  bar.innerHTML = loadedWorkbookSheets.map((s, idx) =>
+    `<button type="button" class="sheet-btn ${idx === activeSheetIndex ? 'active' : ''}" onclick="selectWorkbookSheet(${idx})">${escapeHtml(s.name)}</button>`
+  ).join('');
+}
+
+function selectWorkbookSheet(idx) {
+  if (!loadedWorkbookSheets[idx]) return;
+  activeSheetIndex = idx;
+  localStorage.setItem('bbt_xlsx_active_sheet', String(idx));
+  rawExcelRows = loadedWorkbookSheets[idx].rows || [];
+  window._rawExcelColors = loadedWorkbookSheets[idx].colors || [];
+  try { localStorage.setItem('bbt_raw_excel_rows', JSON.stringify(rawExcelRows)); } catch (e) {}
+  renderSheetTabs();
+  renderRawPasteGrid();
+  showToast(`'${loadedWorkbookSheets[idx].name}' 시트를 표시합니다.`);
+}
+
+async function handleExcelFileSelect(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const lower = file.name.toLowerCase();
+  try {
+    if (lower.endsWith('.xlsx')) {
+      const buf = await file.arrayBuffer();
+      const sheets = await parseXlsxBuffer(buf);
+      if (!sheets.length) {
+        showToast('엑셀 파일에서 시트를 읽지 못했습니다.');
+        return;
+      }
+      loadedWorkbookSheets = sheets;
+      activeSheetIndex = 0;
+      try { localStorage.setItem('bbt_xlsx_sheets', JSON.stringify(sheets)); } catch (e) {}
+      localStorage.setItem('bbt_xlsx_active_sheet', '0');
+      rawExcelRows = sheets[0].rows || [];
+      window._rawExcelColors = sheets[0].colors || [];
+      try { try { localStorage.setItem('bbt_raw_excel_rows', JSON.stringify(rawExcelRows)); } catch (e) {} } catch (e) {}
+      renderSheetTabs();
+      renderRawPasteGrid();
+      showToast(`'${file.name}' (${sheets.length}개 시트) 원본을 불러왔습니다.`);
+    } else if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
+      const txt = await file.text();
+      const delim = txt.includes('\t') ? '\t' : ',';
+      const rows = txt.split(/\r?\n/).filter(l => l.length > 0).map(l => l.split(delim).map(c => c.replace(/^"|"$/g, '').trim()));
+      loadedWorkbookSheets = [{ name: file.name, rows, colors: [] }];
+      activeSheetIndex = 0;
+      rawExcelRows = rows;
+      window._rawExcelColors = [];
+      try { localStorage.setItem('bbt_raw_excel_rows', JSON.stringify(rawExcelRows)); } catch (e) {}
+      renderSheetTabs();
+      renderRawPasteGrid();
+      showToast(`'${file.name}' 원본을 불러왔습니다.`);
+    } else {
+      showToast('.xlsx 파일 또는 복사 붙여넣기를 이용해 주세요.');
+    }
+  } catch (err) {
+    console.error(err);
+    showToast('파일을 여는 중 오류가 발생했습니다. (.xlsx 파일인지 확인해 주세요)');
+  }
+  event.target.value = '';
 }
 
 function parsePastedReport() {
@@ -1495,7 +1927,7 @@ function parsePastedReport() {
   // 탭으로 나눈 원본 셀 배열을 그대로 유지(빈 셀은 '' 그대로 보존)
   const rows = lines.map(line => line.split('\t').map(c => c.replace(/^"|"$/g, '').trim()));
   rawExcelRows = rows;
-  localStorage.setItem('bbt_raw_excel_rows', JSON.stringify(rawExcelRows));
+  try { localStorage.setItem('bbt_raw_excel_rows', JSON.stringify(rawExcelRows)); } catch (e) {}
   renderRawPasteGrid();
 
   let clientCol = -1, modelCol = -1, lotCol = -1, startRow = 0;
@@ -1618,7 +2050,7 @@ function parsePastedReport() {
   reportData = parsed;
   localStorage.setItem('bbt_report_data', JSON.stringify(reportData));
   renderReportList();
-  showToast(`원본 ${rows.length}행 · 추출 ${parsed.length}건을 적용했습니다.`);
+  showToast(`원본 ${rows.length}행 그대로 적용되었습니다.`);
 }
 
 function clearReport() {
@@ -1756,11 +2188,8 @@ function saveLogEntry() {
     }
   }
   if (jig) {
-    const baseJigs = ['리노정밀', '뉴씨텍', '리드코리아', '씨앤비'];
-    if (!baseJigs.includes(jig)) {
-      recentJigs = [jig, ...recentJigs.filter(j => j !== jig)].slice(0, 6);
-      localStorage.setItem('bbt_recent_jigs', JSON.stringify(recentJigs));
-    }
+    recentJigs = [jig, ...recentJigs.filter(j => j !== jig)].slice(0, 6);
+    localStorage.setItem('bbt_recent_jigs', JSON.stringify(recentJigs));
     renderRecentJigs();
   }
 
@@ -1811,9 +2240,7 @@ function renderRecentClients() {
 
 function renderRecentJigs() {
   const el = document.getElementById('recentJigs');
-  const baseJigs = ['리노정밀', '뉴씨텍', '리드코리아', '씨앤비'];
-  const extraJigs = recentJigs.filter(name => !baseJigs.includes(name));
-  el.innerHTML = extraJigs.map(name =>
+  el.innerHTML = recentJigs.map(name =>
     `<button type="button" class="chip" onclick="document.getElementById('logJig').value='${escapeJs(name)}'">${escapeHtml(name)}</button>`
   ).join('');
 }
@@ -2032,7 +2459,13 @@ function escapeJs(str) {
 function startApp() {
   initPinGate();
   try { setNowTime(); } catch (e) {}
-  try { renderRawPasteGrid(); } catch (e) {}
+  try {
+    if (savedGsheetUrl && document.getElementById('gsheetUrlInput')) {
+      document.getElementById('gsheetUrlInput').value = savedGsheetUrl;
+    }
+    renderSheetTabs();
+    renderRawPasteGrid();
+  } catch (e) {}
   try { renderReportList(); } catch (e) {}
   try { renderRecentSetters(); } catch (e) {}
   try { renderRecentClients(); } catch (e) {}
