@@ -306,6 +306,39 @@
   .st-마감 { background: var(--st-done); color: var(--st-done-text); }
 
   /* 업무보고 테이블 */
+    .raw-paste-wrap {
+    overflow-x: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    margin-top: 8px;
+    max-height: 45vh;
+  }
+  .raw-paste-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .raw-paste-table th {
+    background: #e2e8f0;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    padding: 4px 6px;
+    white-space: nowrap;
+    font-weight: 800;
+  }
+  .raw-paste-table td {
+    border: 1px solid #e2e8f0;
+    padding: 4px 6px;
+    white-space: nowrap;
+    color: #0f172a;
+  }
+  .raw-paste-table td.empty-cell {
+    background: #f8fafc;
+    color: #94a3b8;
+  }
+
   .report-table {
     width: 100%;
     border-collapse: collapse;
@@ -503,6 +536,26 @@
     </div>
 
     <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 엑셀 원본 칸 그대로 보기 (<span id="rawPasteMeta">0행 × 0열</span>)</span>
+        <button class="btn btn-sm" onclick="toggleRawPasteView()">원본 표 접기/펴기</button>
+      </div>
+      <div id="rawPasteSection">
+        <div style="font-size:11px; color:#64748b;">
+          엑셀에서 복사한 셀 위치(열·빈칸)를 밀림 없이 그대로 보여줍니다.
+        </div>
+        <div id="rawPasteWrap" class="raw-paste-wrap">
+          <table class="raw-paste-table">
+            <thead id="rawPasteThead"></thead>
+            <tbody id="rawPasteTbody">
+              <tr><td style="text-align:center; color:#94a3b8; padding:14px;">붙여넣기 적용 후 원본 칸이 여기에 표시됩니다.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+        <div class="card">
       <div class="card-header">
         <span class="card-title">🔍 로트번호 · 모델명 검색 (<span id="reportCount">0</span>건)</span>
       </div>
@@ -1158,11 +1211,11 @@ function isLikelyLotToken(val) {
   if (/^\d{4}-\d{2}-\d{2}/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return false;
   if (/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)) return false;
   if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG|초물|검사전|본설비|비가동|재검|마감|[1-4]룸)$/i.test(s)) return false;
-  if (/^\d{5,}[A-Za-z]$/.test(s)) return false;
   // 2HN-1204 같은 모델명 패턴(앞자리 숫자+영문 1~3글자 + '-' + 3~5자리 숫자)은 모델명으로 취급
   if (/^\d[A-Za-z]{1,3}-\d{3,5}$/i.test(s)) return false;
   if (isStrongLotToken(s)) return true;
-  if (/^[A-Za-z]{1,3}\d{4,}[A-Za-z0-9_-]*$/.test(s)) return true;
+  if (/^[A-Za-z]{1,5}\d{2,}[A-Za-z0-9_-]*$/.test(s)) return true;
+  if (/^\d{4,}[A-Za-z]{1,3}\d*[A-Za-z0-9_-]*$/.test(s)) return true;
   return false;
 }
 
@@ -1172,8 +1225,7 @@ function isLikelyModelToken(val) {
   if (/^[1-4Y]-?\d+(\s+\d+\(\d+\))?$/i.test(s)) return false;
   if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG|초물|검사전|본설비|비가동|재검|마감|[1-4]룸)$/i.test(s)) return false;
   if (/^\d{1,3}(,\d{3})*$|^\d+$/.test(s)) return false;
-  if (/^\d{5,}[A-Za-z0-9_-]*$/.test(s)) return false;
-  if (isStrongLotToken(s)) return false;
+  if (isLikelyLotToken(s)) return false;
   return /[A-Za-z가-힣]/.test(s);
 }
 
@@ -1188,14 +1240,64 @@ function isNonModelText(val) {
   return false;
 }
 
+let rawExcelRows = JSON.parse(localStorage.getItem('bbt_raw_excel_rows') || '[]');
+
+function toggleRawPasteView() {
+  const sec = document.getElementById('rawPasteSection');
+  if (!sec) return;
+  sec.style.display = (sec.style.display === 'none') ? 'block' : 'none';
+}
+
+function renderRawPasteGrid() {
+  const metaEl = document.getElementById('rawPasteMeta');
+  const thead = document.getElementById('rawPasteThead');
+  const tbody = document.getElementById('rawPasteTbody');
+  if (!metaEl || !thead || !tbody) return;
+
+  if (!rawExcelRows || rawExcelRows.length === 0) {
+    metaEl.textContent = '0행 × 0열';
+    thead.innerHTML = '';
+    tbody.innerHTML = '<tr><td style="text-align:center; color:#94a3b8; padding:14px;">붙여넣기 적용 후 원본 칸이 여기에 표시됩니다.</td></tr>';
+    return;
+  }
+
+  const maxCols = rawExcelRows.reduce((m, r) => Math.max(m, r.length), 0);
+  metaEl.textContent = `${rawExcelRows.length}행 × ${maxCols}열`;
+
+  let thHtml = '<tr><th>행</th>';
+  for (let c = 0; c < maxCols; c++) {
+    thHtml += `<th>열${c + 1}</th>`;
+  }
+  thHtml += '</tr>';
+  thead.innerHTML = thHtml;
+
+  const limitRows = rawExcelRows.slice(0, 200);
+  tbody.innerHTML = limitRows.map((r, idx) => {
+    let tds = `<td style="background:#f1f5f9; font-weight:700; text-align:center; color:#475569;">${idx + 1}</td>`;
+    for (let c = 0; c < maxCols; c++) {
+      const val = (r[c] ?? '').trim();
+      if (!val) {
+        tds += `<td class="empty-cell">(빈칸)</td>`;
+      } else {
+        tds += `<td>${escapeHtml(val)}</td>`;
+      }
+    }
+    return `<tr>${tds}</tr>`;
+  }).join('');
+}
+
 function parsePastedReport() {
   const raw = document.getElementById('reportPasteArea').value;
   if (!raw.trim()) {
     showToast('붙여넣은 내용이 없습니다.');
     return;
   }
-  const lines = raw.split(/\r?\n/);
-  const rows = lines.map(line => line.split('\t').map(c => c.trim()));
+  const lines = raw.split(/\r?\n/).filter(line => line.length > 0);
+  // 탭으로 나눈 원본 셀 배열을 그대로 유지(빈 셀은 '' 그대로 보존)
+  const rows = lines.map(line => line.split('\t').map(c => c.replace(/^"|"$/g, '').trim()));
+  rawExcelRows = rows;
+  localStorage.setItem('bbt_raw_excel_rows', JSON.stringify(rawExcelRows));
+  renderRawPasteGrid();
 
   let clientCol = -1, modelCol = -1, lotCol = -1, startRow = 0;
   for (let i = 0; i < Math.min(rows.length, 8); i++) {
@@ -1212,6 +1314,17 @@ function parsePastedReport() {
     }
   }
 
+  // 헤더가 없을 때 열 위치 추론: 첫 비어있지 않은 행 기준
+  if (clientCol === -1 && modelCol === -1 && lotCol === -1) {
+    const sample = rows.find(r => r.some(Boolean)) || [];
+    for (let j = 0; j < sample.length; j++) {
+      const v = sample[j];
+      if (clientCol === -1 && /^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(v)) clientCol = j;
+      else if (lotCol === -1 && isLikelyLotToken(v)) lotCol = j;
+      else if (modelCol === -1 && isLikelyModelToken(v) && !isNonModelText(v)) modelCol = j;
+    }
+  }
+
   const parsed = [];
   let lastClient = '';
   let lastModel = '';
@@ -1225,97 +1338,69 @@ function parsePastedReport() {
       continue;
     }
 
-    let client = '';
-    let model = '';
+    // 열 위치가 잡힌 경우 해당 열의 빈칸을 그대로 존중(다른 열 값으로 밀려 채우지 않음)
+    let client = (clientCol !== -1) ? (r[clientCol] || '') : '';
+    let model = (modelCol !== -1) ? (r[modelCol] || '') : '';
     let lotCandidates = [];
 
-    if (clientCol !== -1) client = r[clientCol] || '';
-    if (modelCol !== -1) model = r[modelCol] || '';
-    if (lotCol !== -1 && r[lotCol]) {
-      lotCandidates.push(r[lotCol]);
-    }
-
-    // 1단계: 고객사와 로트번호 먼저 확정
-    const lotColIndices = new Set();
-    if (lotCol !== -1) lotColIndices.add(lotCol);
-
-    for (let j = 0; j < r.length; j++) {
-      const val = r[j];
-      if (!val) continue;
-      if (!client && /^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(val)) {
-        client = val;
-      } else if (j !== modelCol && isLikelyLotToken(val)) {
-        lotColIndices.add(j);
-        if (!lotCandidates.includes(val)) lotCandidates.push(val);
-      }
-    }
-
-    // 2단계: 로트번호로 판별된 칸(lotColIndices)은 모델명에서 제외하고 실제 모델명 탐색
-    if (!model) {
-      const firstLotIdx = lotColIndices.size > 0 ? Math.min(...lotColIndices) : -1;
-      if (firstLotIdx > 0) {
-        for (let j = firstLotIdx - 1; j >= 0; j--) {
-          if (j === clientCol || lotColIndices.has(j)) continue;
-          const val = r[j];
-          if (!isNonModelText(val) && !isLikelyLotToken(val) && isLikelyModelToken(val)) {
-            model = val;
-            break;
-          }
-        }
-      }
-      if (!model) {
-        for (let j = 0; j < r.length; j++) {
-          if (j === clientCol || lotColIndices.has(j)) continue;
-          const val = r[j];
-          if (!isNonModelText(val) && !isLikelyLotToken(val) && isLikelyModelToken(val)) {
-            model = val;
-            break;
-          }
-        }
-      }
-    }
-
-    if (client) {
-      lastClient = normalizeClientLabel(client);
-    }
-    if (model) {
-      lastModel = model;
-    }
-
-    const resolvedClient = normalizeClientLabel(client) || lastClient || 'KCC';
-    // 현재 행에 로트가 있을 때: 모델명이 명시되었거나, 고객사가 이전 행과 같고 앞쪽 열이 병합된 경우에만 직전 모델 유지
-    const hasMergedLeadCols = (modelCol !== -1 && !r[modelCol]) || (lotColIndices.size > 0 && Math.min(...lotColIndices) <= 1);
-    const resolvedModel = model || (hasMergedLeadCols ? lastModel : '');
-    if (!model && !hasMergedLeadCols) {
-      lastModel = '';
-    }
-
-    if (lotCandidates.length === 0) {
+    if (lotCol !== -1) {
+      if (r[lotCol]) lotCandidates.push(r[lotCol]);
+    } else {
       for (let j = 0; j < r.length; j++) {
-        const val = r[j];
-        if (!val || j === clientCol || j === modelCol || isNonModelText(val)) continue;
-        if (/[A-Za-z0-9_-]{3,}/.test(val)) {
-          lotCandidates.push(val);
+        if (j === clientCol || j === modelCol) continue;
+        if (isLikelyLotToken(r[j])) lotCandidates.push(r[j]);
+      }
+    }
+
+    if (clientCol === -1) {
+      for (let j = 0; j < r.length; j++) {
+        if (/^(KCC|DDE|대덕|대덕전자|해성|해성디에스|HAESUNG)$/i.test(r[j] || '')) {
+          client = r[j];
           break;
         }
       }
     }
 
-    const strongCands = lotCandidates.filter(c => isStrongLotToken(c));
-    const effectiveLotCands = strongCands.length > 0 ? strongCands : lotCandidates;
-    for (const rawLot of effectiveLotCands) {
+    if (modelCol === -1 && !model) {
+      for (let j = 0; j < r.length; j++) {
+        if (j === clientCol || j === lotCol) continue;
+        const val = r[j] || '';
+        if (!isNonModelText(val) && !isLikelyLotToken(val) && isLikelyModelToken(val)) {
+          model = val;
+          break;
+        }
+      }
+    }
+
+    const normCurrClient = normalizeClientLabel(client);
+    const resolvedClient = normCurrClient || lastClient || 'KCC';
+    if (normCurrClient && normCurrClient !== lastClient) {
+      lastModel = '';
+    }
+    if (normCurrClient) {
+      lastClient = normCurrClient;
+    }
+
+    // 모델 열이 지정된 행에서 빈칸이면 직전 모델명을 억지로 덮어쓰지 않고 빈칸 또는 동일 고객사 병합만 처리
+    const resolvedModel = model || '';
+    if (model && !isLikelyLotToken(model)) {
+      lastModel = model;
+    }
+
+    const finalModel = resolvedModel || (lotCandidates.length > 0 && normCurrClient === lastClient && !model ? '' : lastModel);
+
+    for (const rawLot of lotCandidates) {
       const parts = String(rawLot).split('/').map(p => p.trim()).filter(Boolean);
       for (const part of parts) {
         const formattedLot = normalizeLotNumber(part, resolvedClient);
         if (formattedLot) {
-          const normModel = normalizeLotNumber(resolvedModel, resolvedClient);
+          const normModel = normalizeLotNumber(finalModel, resolvedClient);
           const cleanModel = (
-            resolvedModel === part ||
-            resolvedModel === formattedLot ||
+            finalModel === part ||
+            finalModel === formattedLot ||
             normModel === formattedLot ||
-            isStrongLotToken(resolvedModel) ||
-            /^\d{5,}[A-Za-z0-9_-]*$/.test(resolvedModel)
-          ) ? '' : resolvedModel;
+            isLikelyLotToken(finalModel)
+          ) ? '' : finalModel;
           parsed.push({
             client: resolvedClient,
             model: cleanModel,
@@ -1334,13 +1419,16 @@ function parsePastedReport() {
   reportData = parsed;
   localStorage.setItem('bbt_report_data', JSON.stringify(reportData));
   renderReportList();
-  showToast(`${parsed.length}건의 업무보고 데이터를 적용했습니다.`);
+  showToast(`원본 ${rows.length}행 · 추출 ${parsed.length}건을 적용했습니다.`);
 }
 
 function clearReport() {
   reportData = [];
+  rawExcelRows = [];
   document.getElementById('reportPasteArea').value = '';
   localStorage.removeItem('bbt_report_data');
+  localStorage.removeItem('bbt_raw_excel_rows');
+  renderRawPasteGrid();
   renderReportList();
   showToast('업무보고 데이터가 초기화되었습니다.');
 }
@@ -1759,6 +1847,7 @@ function escapeJs(str) {
 function startApp() {
   initPinGate();
   try { setNowTime(); } catch (e) {}
+  try { renderRawPasteGrid(); } catch (e) {}
   try { renderReportList(); } catch (e) {}
   try { renderRecentSetters(); } catch (e) {}
   try { renderRecentClients(); } catch (e) {}
