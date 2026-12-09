@@ -1756,8 +1756,11 @@ function saveLogEntry() {
     }
   }
   if (jig) {
-    recentJigs = [jig, ...recentJigs.filter(j => j !== jig)].slice(0, 6);
-    localStorage.setItem('bbt_recent_jigs', JSON.stringify(recentJigs));
+    const baseJigs = ['리노정밀', '뉴씨텍', '리드코리아', '씨앤비'];
+    if (!baseJigs.includes(jig)) {
+      recentJigs = [jig, ...recentJigs.filter(j => j !== jig)].slice(0, 6);
+      localStorage.setItem('bbt_recent_jigs', JSON.stringify(recentJigs));
+    }
     renderRecentJigs();
   }
 
@@ -1808,7 +1811,9 @@ function renderRecentClients() {
 
 function renderRecentJigs() {
   const el = document.getElementById('recentJigs');
-  el.innerHTML = recentJigs.map(name =>
+  const baseJigs = ['리노정밀', '뉴씨텍', '리드코리아', '씨앤비'];
+  const extraJigs = recentJigs.filter(name => !baseJigs.includes(name));
+  el.innerHTML = extraJigs.map(name =>
     `<button type="button" class="chip" onclick="document.getElementById('logJig').value='${escapeJs(name)}'">${escapeHtml(name)}</button>`
   ).join('');
 }
