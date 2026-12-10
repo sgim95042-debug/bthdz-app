@@ -2931,6 +2931,11 @@ function applyLogEntryToDefectForm(entry) {
   if (entry.date) document.getElementById('defDate').value = entry.date;
   if (entry.model) document.getElementById('defModel').value = entry.model;
   if (entry.lot) document.getElementById('defLot').value = entry.lot;
+  const defTypeEl = document.getElementById('defType');
+  if (defTypeEl) {
+    defTypeEl.value = '정상';
+    syncActionDoneByDefectType('정상');
+  }
   if (entry.equip) document.getElementById('defEquip').value = entry.equip;
   if (entry.room) document.getElementById('defRoom').value = entry.room;
   if (entry.shift) document.getElementById('defShift').value = entry.shift;
@@ -2949,7 +2954,21 @@ function applyLogEntryToDefectForm(entry) {
   if (firstLotEl) {
     firstLotEl.value = setterVal ? '첫로트' : '연속로트';
   }
-  setDefectNowTime();
+  const logTimeFormatted = formatTime24(entry.time);
+  const foundEl = document.getElementById('defFoundTime');
+  const dateEl = document.getElementById('defDate');
+  if (dateEl && !dateEl.value) {
+    const now = new Date();
+    dateEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+  if (foundEl) {
+    if (logTimeFormatted) {
+      foundEl.value = logTimeFormatted;
+    } else {
+      const now = new Date();
+      foundEl.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+  }
   return grp;
 }
 
@@ -2973,6 +2992,21 @@ function fillDefectFromLatestLog() {
   const latest = logEntries[0];
   const grp = applyLogEntryToDefectForm(latest);
   showToast(`최근 일지를 ${getDefectGroupLabel(grp)} 부적합 입력칸으로 불러왔습니다.`);
+}
+
+function syncSameLotDefectFoundTime(lotVal, groupVal, foundTimeVal) {
+  const normLot = normalizeLotNumber(lotVal, groupVal).trim().toUpperCase();
+  if (!normLot) return;
+  const fTime = formatTime24(foundTimeVal);
+  if (!fTime) return;
+  defectEntries.forEach(item => {
+    const itemGroup = resolveDefectGroup(item.clientGroup, item.lot, item.model);
+    if (groupVal && itemGroup !== groupVal) return;
+    const itemNormLot = normalizeLotNumber(item.lot, itemGroup).trim().toUpperCase();
+    if (itemNormLot === normLot) {
+      item.foundTime = fTime;
+    }
+  });
 }
 
 function saveDefectEntry() {
@@ -3049,6 +3083,7 @@ function saveDefectEntry() {
     jigPhoto,
     setter
   });
+  syncSameLotDefectFoundTime(lot, clientGroup, foundTime);
   localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
 
   document.getElementById('defLot').value = '';
@@ -3083,6 +3118,13 @@ function updateDefectCell(id, field, value) {
         }
       }
     }
+  }
+  if (field === 'foundTime') {
+    const grp = resolveDefectGroup(target.clientGroup, target.lot, target.model);
+    syncSameLotDefectFoundTime(target.lot, grp, value);
+    localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
+    renderDefects();
+    return;
   }
   localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
 }
