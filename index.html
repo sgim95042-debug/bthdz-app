@@ -447,6 +447,15 @@
     background: #eff6ff;
     box-shadow: inset 0 0 0 2px var(--primary);
   }
+  .cell-input.action-time-pending {
+    background: #fef08a;
+    color: #713f12;
+    font-weight: 800;
+  }
+  .cell-input.action-time-pending:focus {
+    background: #fde047;
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
 
   /* 인수인계 */
   .handover-box {
@@ -3186,14 +3195,19 @@ function renderClientDefectTable(group, countId, tbodyId) {
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.checker)}" onchange="updateDefectCell(${item.id},'checker',this.value)"></td>
       <td><input class="cell-input" style="width:120px;" value="${escapeHtml(item.symptom1)}" onchange="updateDefectCell(${item.id},'symptom1',this.value)"></td>
       <td><input class="cell-input" style="width:120px;" value="${escapeHtml(item.symptom2)}" onchange="updateDefectCell(${item.id},'symptom2',this.value)"></td>
-      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(formatTime24(item.foundTime))}" onchange="updateDefectCell(${item.id},'foundTime',formatTime24(this.value)); this.value=formatTime24(this.value);"></td>
-      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(formatTime24(item.actionTime))}" onchange="updateDefectCell(${item.id},'actionTime',formatTime24(this.value)); this.value=formatTime24(this.value);"></td>
+      <td><input class="cell-input" style="width:62px; text-align:center;" value="${escapeHtml(formatTime24(item.foundTime))}" onchange="updateDefectCell(${item.id},'foundTime',formatTime24(this.value)); this.value=formatTime24(this.value); renderDefects();"></td>
+      <td>${(() => {
+        const formattedAction = formatTime24(item.actionTime);
+        const needsActionTime = String(item.actionDone || '').trim() === '조치' && Boolean(String(item.foundTime || '').trim()) && !formattedAction;
+        const cls = needsActionTime ? 'cell-input action-time-pending' : 'cell-input';
+        return `<input class="${cls}" style="width:62px; text-align:center;" value="${escapeHtml(formattedAction)}" onchange="updateDefectCell(${item.id},'actionTime',formatTime24(this.value)); this.value=formatTime24(this.value); renderDefects();">`;
+      })()}</td>
       <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.lastWorker)}" onchange="updateDefectCell(${item.id},'lastWorker',this.value)"></td>
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.stripSame)}" onchange="updateDefectCell(${item.id},'stripSame',this.value)"></td>
       <td><input class="cell-input" style="width:72px; text-align:center;" value="${escapeHtml(item.receiver)}" onchange="updateDefectCell(${item.id},'receiver',this.value)"></td>
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.loadCnt)}" onchange="updateDefectCell(${item.id},'loadCnt',this.value)"></td>
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.freq)}" onchange="updateDefectCell(${item.id},'freq',this.value)"></td>
-      <td><input class="cell-input" style="width:68px; text-align:center;" value="${escapeHtml(item.actionDone)}" onchange="updateDefectCell(${item.id},'actionDone',this.value)"></td>
+      <td><input class="cell-input" style="width:68px; text-align:center;" value="${escapeHtml(item.actionDone)}" onchange="updateDefectCell(${item.id},'actionDone',this.value); renderDefects();"></td>
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.shuttle1)}" onchange="updateDefectCell(${item.id},'shuttle1',this.value)"></td>
       <td><input class="cell-input" style="width:64px; text-align:center;" value="${escapeHtml(item.shuttle2)}" onchange="updateDefectCell(${item.id},'shuttle2',this.value)"></td>
       <td><input class="cell-input" style="width:130px;" value="${escapeHtml(item.actionDetail)}" onchange="updateDefectCell(${item.id},'actionDetail',this.value)"></td>
