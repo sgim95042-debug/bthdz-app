@@ -1198,7 +1198,7 @@ const ROOM_LAYOUTS = {
 };
 
 let currentBrush = '본설비';
-let equipLockOn = false;
+let equipLockOn = true;
 
 function updateEquipLockUI() {
   const btns = document.querySelectorAll('.lock-toggle-btn');
@@ -2465,7 +2465,7 @@ function moveToLog(client, model, lot) {
   setNowTime();
   const logTabBtn = document.querySelectorAll('.nav-btn')[1];
   switchTab('log', logTabBtn);
-  setEquipLockState(true, '일지로 이동하면서 방지 ON으로 전환되었습니다.');
+  setEquipLockState(false, '일지로 이동하면서 방지 OFF로 전환되었습니다.');
 }
 
 const LOG_ANCHOR_DATE_KEY = 'bbt_log_anchor_date';
@@ -3032,7 +3032,7 @@ function moveLogToDefect(id) {
   const grp = applyLogEntryToDefectForm(target);
   const defectTabBtn = document.querySelectorAll('.nav-btn')[2];
   switchTab('defect', defectTabBtn);
-  setEquipLockState(true, `${getDefectGroupLabel(grp)} 부적합으로 넘어가면서 방지 ON으로 전환되었습니다.`);
+  setEquipLockState(false, `${getDefectGroupLabel(grp)} 부적합으로 넘어가면서 방지 OFF로 전환되었습니다.`);
 }
 
 function fillDefectFromLatestLog() {
@@ -3409,7 +3409,7 @@ function startApp() {
   try { renderRecentClients(); } catch (e) {}
   try { renderLogs(); } catch (e) {}
   try { refreshDefectTypeDatalist(); renderDefects(); } catch (e) {}
-  try { equipLockOn = false; updateEquipLockUI(); } catch (e) {}
+  try { equipLockOn = true; updateEquipLockUI(); } catch (e) {}
   try { renderAllEquipGrids(); } catch (e) {}
 }
 
