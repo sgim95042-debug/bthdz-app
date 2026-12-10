@@ -1108,7 +1108,10 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">📋 룸별 인수인계 (비가동 · 못봄 자동정리)</span>
-        <button class="btn btn-primary btn-sm" onclick="copyAllHandover()">📋 전체 룸 복사</button>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-danger btn-sm" onclick="requestResetHandoverWatch()">🗑️ 비가동·핀주의 초기화</button>
+          <button class="btn btn-primary btn-sm" onclick="copyAllHandover()">📋 전체 룸 복사</button>
+        </div>
       </div>
       <div style="font-size:11.5px; color:#475569;">
         설비현황의 <b>비가동 · 못봄</b> 호기와 부적합(KCC·대덕)에 기록된 <b>핀덴트 · 핀마크</b> 설비가 룸별로 자동 정리됩니다.
@@ -2834,7 +2837,8 @@ function getRoomHandoverText(roomName) {
   const seenPinMark = new Set();
 
   syncWatchlistFromDefects();
-  const combinedPinSources = [...(handoverPinWatchlist || []), ...(defectEntries || [])];
+  const activeDefectsForPin = (defectEntries || []).filter(isDefectAfterHandoverClear);
+  const combinedPinSources = [...(handoverPinWatchlist || []), ...activeDefectsForPin];
   for (const d of combinedPinSources) {
     const dtype = String(d.defectType || '').trim();
     if (dtype !== '핀덴트' && dtype !== '핀마크') continue;
@@ -2952,11 +2956,46 @@ function recordHandoverPinWatch(entry) {
   localStorage.setItem('bbt_handover_pin_watchlist', JSON.stringify(handoverPinWatchlist));
 }
 
+let handoverClearedAt = Number(localStorage.getItem('bbt_handover_cleared_at') || '0');
+
+function isDefectAfterHandoverClear(d) {
+  if (!handoverClearedAt) return true;
+  const ts = Number(d && d.id ? d.id : 0);
+  return ts > handoverClearedAt;
+}
+
 function syncWatchlistFromDefects() {
   if (!Array.isArray(defectEntries) || defectEntries.length === 0) return;
   for (const d of [...defectEntries].reverse()) {
+    if (!isDefectAfterHandoverClear(d)) continue;
     recordHandoverPinWatch(d);
   }
+}
+
+function requestResetHandoverWatch() {
+  openConfirmModal(
+    '🗑️ 비가동·핀주의 초기화',
+    '인수인계의 비가동 호기와 핀덴트·핀마크 주의 기록을 한 번에 초기화하시겠습니까? (부적합 표 기록은 유지됩니다)',
+    () => {
+      executeResetHandoverWatch();
+    }
+  );
+}
+
+function executeResetHandoverWatch() {
+  handoverClearedAt = Date.now();
+  localStorage.setItem('bbt_handover_cleared_at', String(handoverClearedAt));
+  handoverPinWatchlist = [];
+  localStorage.setItem('bbt_handover_pin_watchlist', JSON.stringify(handoverPinWatchlist));
+  for (const [eq, st] of Object.entries(equipStatus || {})) {
+    if (st === '비가동') {
+      delete equipStatus[eq];
+    }
+  }
+  localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
+  renderAllEquipGrids();
+  renderHandover();
+  showToast('비가동·핀덴트·핀마크 주의가 초기화되었습니다.');
 }
 
 function resolveDefectGroup(clientVal, lotVal = '', modelVal = '') {
@@ -3227,6 +3266,10 @@ function saveDefectEntry() {
     setter
   };
   defectEntries.unshift(newDefectItem);
+  if (handoverClearedAt && Number(newDefectItem.id) <= handoverClearedAt) {
+    handoverClearedAt = 0;
+    localStorage.removeItem('bbt_handover_cleared_at');
+  }
   recordHandoverPinWatch(newDefectItem);
   syncSameLotDefectFoundTime(lot, clientGroup, foundTime);
   localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
