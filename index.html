@@ -1111,7 +1111,7 @@
         <button class="btn btn-primary btn-sm" onclick="copyAllHandover()">📋 전체 룸 복사</button>
       </div>
       <div style="font-size:11.5px; color:#475569;">
-        설비현황에서 <b>비가동</b>으로 체크된 호기와 <b>아무 체크도 안 된 빈칸(못봄)</b> 호기만 설비번호순으로 자동 정리됩니다.
+        설비현황의 <b>비가동 · 못봄</b> 호기와 부적합(KCC·대덕)에 기록된 <b>핀덴트 · 핀마크</b> 설비가 룸별로 자동 정리됩니다.
       </div>
     </div>
 
@@ -2655,6 +2655,7 @@ function updateLogCell(id, field, value) {
   const target = logEntries.find(x => x.id === id);
   if (!target) return;
   target[field] = value;
+  recordHandoverPinWatch(target);
   if (field === 'equip' && value.trim()) {
     const eqUp = value.trim().toUpperCase();
     target.equip = eqUp;
@@ -2825,9 +2826,46 @@ function getRoomHandoverText(roomName) {
     }
   }
 
+  const roomNum = roomName.replace('룸', '').trim();
+  const roomEqSet = new Set(eqList.map(e => e.toUpperCase()));
+  const pinDentItems = [];
+  const pinMarkItems = [];
+  const seenPinDent = new Set();
+  const seenPinMark = new Set();
+
+  syncWatchlistFromDefects();
+  const combinedPinSources = [...(handoverPinWatchlist || []), ...(defectEntries || [])];
+  for (const d of combinedPinSources) {
+    const dtype = String(d.defectType || '').trim();
+    if (dtype !== '핀덴트' && dtype !== '핀마크') continue;
+
+    const eq = String(d.equip || '').trim().toUpperCase();
+    const resolvedRoom = detectRoomNumForEquip(eq, d.room);
+    const belongsToRoom = eq ? (roomEqSet.has(eq) || resolvedRoom === roomNum) : (resolvedRoom === roomNum);
+    if (!belongsToRoom) continue;
+
+    const model = String(d.model || '').trim();
+    const eqLabel = eq ? `#${eq}` : '#호기미상';
+    const token = model ? `${eqLabel}(${model})` : eqLabel;
+
+    if (dtype === '핀덴트') {
+      if (!seenPinDent.has(token)) {
+        seenPinDent.add(token);
+        pinDentItems.push(token);
+      }
+    } else if (dtype === '핀마크') {
+      if (!seenPinMark.has(token)) {
+        seenPinMark.add(token);
+        pinMarkItems.push(token);
+      }
+    }
+  }
+
   return `${roomName}>
 비가동 : ${downList.length ? downList.join(' ') : '없음'}
-못봄 : ${unseenList.length ? unseenList.join(' ') : '없음'}`;
+못봄 : ${unseenList.length ? unseenList.join(' ') : '없음'}
+핀덴트주의 : ${pinDentItems.length ? pinDentItems.join(' ') : '없음'}
+핀마크주의 : ${pinMarkItems.length ? pinMarkItems.join(' ') : '없음'}`;
 }
 
 function renderHandover() {
@@ -2867,6 +2905,59 @@ function escapeJs(str) {
 
 // 부적합 기록 관리 (KCC / 대덕 분리, 부적합.xlsx A~Z 26열 구조 100% 호환)
 let defectEntries = JSON.parse(localStorage.getItem('bbt_defect_entries') || '[]');
+let handoverPinWatchlist = JSON.parse(localStorage.getItem('bbt_handover_pin_watchlist') || '[]');
+
+function detectRoomNumForEquip(eqVal, fallbackRoom = '') {
+  const v = String(eqVal || '').trim().toUpperCase();
+  if (v) {
+    for (const [roomName, layout] of Object.entries(ROOM_LAYOUTS)) {
+      for (const row of layout.rows) {
+        if (row.includes(v)) {
+          return String(roomName).replace('룸', '').trim();
+        }
+      }
+    }
+    if (v.startsWith('1-')) return '1';
+    if (v.startsWith('Y')) return '4';
+    if (v.startsWith('3-')) return '3';
+  }
+  return String(fallbackRoom || '').replace('룸', '').trim();
+}
+
+function recordHandoverPinWatch(entry) {
+  if (!entry) return;
+  const dtype = String(entry.defectType || '').trim();
+  if (dtype !== '핀덴트' && dtype !== '핀마크') return;
+  const eq = String(entry.equip || '').trim().toUpperCase();
+  const room = detectRoomNumForEquip(eq, entry.room);
+  const model = String(entry.model || '').trim();
+  if (!eq && !room) return;
+  const existingIdx = handoverPinWatchlist.findIndex(w =>
+    w.defectType === dtype &&
+    String(w.equip || '').toUpperCase() === eq &&
+    detectRoomNumForEquip(w.equip, w.room) === room
+  );
+  const record = {
+    defectType: dtype,
+    equip: eq,
+    room: room,
+    model: model || (existingIdx >= 0 ? handoverPinWatchlist[existingIdx].model : ''),
+    updatedAt: Date.now()
+  };
+  if (existingIdx >= 0) {
+    handoverPinWatchlist[existingIdx] = record;
+  } else {
+    handoverPinWatchlist.push(record);
+  }
+  localStorage.setItem('bbt_handover_pin_watchlist', JSON.stringify(handoverPinWatchlist));
+}
+
+function syncWatchlistFromDefects() {
+  if (!Array.isArray(defectEntries) || defectEntries.length === 0) return;
+  for (const d of [...defectEntries].reverse()) {
+    recordHandoverPinWatch(d);
+  }
+}
 
 function resolveDefectGroup(clientVal, lotVal = '', modelVal = '') {
   const c = String(clientVal || '').trim().toUpperCase();
@@ -3105,7 +3196,7 @@ function saveDefectEntry() {
     return;
   }
 
-  defectEntries.unshift({
+  const newDefectItem = {
     id: Date.now(),
     clientGroup,
     date: dateVal,
@@ -3134,7 +3225,9 @@ function saveDefectEntry() {
     note,
     jigPhoto,
     setter
-  });
+  };
+  defectEntries.unshift(newDefectItem);
+  recordHandoverPinWatch(newDefectItem);
   syncSameLotDefectFoundTime(lot, clientGroup, foundTime);
   localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
 
@@ -3408,7 +3501,7 @@ function startApp() {
   try { renderReportList(); } catch (e) {}
   try { renderRecentClients(); } catch (e) {}
   try { renderLogs(); } catch (e) {}
-  try { refreshDefectTypeDatalist(); renderDefects(); } catch (e) {}
+  try { syncWatchlistFromDefects(); refreshDefectTypeDatalist(); renderDefects(); } catch (e) {}
   try { equipLockOn = true; updateEquipLockUI(); } catch (e) {}
   try { renderAllEquipGrids(); } catch (e) {}
 }
