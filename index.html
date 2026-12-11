@@ -778,7 +778,6 @@
   #page-records .record-subnav { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px; margin:0 0 10px; border:1px solid var(--border); border-radius:12px; background:var(--surface-sub); }
   #page-records .record-subnav-btn { border:0; border-radius:9px; padding:10px 6px; color:var(--muted); background:transparent; font-size:12px; font-weight:800; cursor:pointer; }
   #page-records .record-subnav-btn.active { color:#fff; background:var(--primary); }
-  .record-swipe-hint { text-align:center; color:var(--muted); font-size:10px; padding:8px 0 2px; }
 </style>
 </head>
 <body>
@@ -845,8 +844,6 @@
           <button class="btn btn-sm" id="reportSetupToggleBtn" onclick="toggleReportSetup()">접기 ▲</button>
           <button class="btn btn-sm" onclick="lockNow()">🔒 잠금</button>
           <button class="btn btn-sm" onclick="changePin()">🔑 PIN변경</button>
-          <button class="btn btn-danger btn-sm" onclick="requestResetLogs()">🗑️ 일지 초기화</button>
-          <button class="btn btn-danger btn-sm" onclick="requestResetEquip()">🗑️ 설비 초기화</button>
         </div>
       </div>
       <div id="reportSetupContent">
@@ -1347,15 +1344,18 @@
     </div>
   </div>
 
-  <!-- 저장된 기록표 전용 탭: 일지 기록표가 기본, 스와이프로 부적합 기록표 -->
+  <!-- 저장된 기록표 전용 탭 -->
   <div id="page-records" class="page">
+    <div class="brush-bar" style="margin-bottom:8px;">
+      <button type="button" class="brush-btn lock-toggle-btn" onclick="toggleEquipLock()" style="background:#e2e8f0; color:#0f172a; border-color:#64748b;">🔓 방지 OFF</button>
+      <span style="font-size:11px; color:var(--muted);">일지·부적합 기록표 수정 및 삭제 잠금/해제</span>
+    </div>
     <div class="record-subnav" role="tablist" aria-label="기록표 종류">
       <button type="button" class="record-subnav-btn active" data-record-view="log" onclick="showRecordTable('log')">📑 일지 기록표</button>
       <button type="button" class="record-subnav-btn" data-record-view="defect" onclick="showRecordTable('defect')">🚨 부적합 기록표</button>
     </div>
     <div id="recordTableLog"></div>
     <div id="recordTableDefect" style="display:none;"></div>
-    <div class="record-swipe-hint">← 좌우로 밀어서 기록표 전환 →</div>
   </div>
 
   <!-- 3. 설비현황 탭 -->
@@ -1736,73 +1736,6 @@ function switchTab(tab, btn, preserveLogForm = false) {
   if (tab === 'log') { if (!preserveLogForm) resetLogEntryForm(); }
   if (tab === 'defect') renderDefects();
   if (tab === 'records') { renderLogs(); renderDefects(); showRecordTable('log'); }
-}
-
-// 화면 좌우 스와이프로 이전/다음 탭 이동
-function initSwipeTabs() {
-  const app = document.getElementById('appContent');
-  if (!app || app.dataset.swipeTabsReady === '1') return;
-  app.dataset.swipeTabsReady = '1';
-
-  const tabNames = ['report', 'log', 'defect', 'records', 'equip', 'handover'];
-  let startX = 0;
-  let startY = 0;
-  let startTarget = null;
-
-  app.addEventListener('touchstart', (event) => {
-    if (!event.touches || event.touches.length !== 1) return;
-    startX = event.touches[0].clientX;
-    startY = event.touches[0].clientY;
-    startTarget = event.target;
-  }, { passive: true });
-
-  app.addEventListener('touchend', (event) => {
-    if (!startTarget || !event.changedTouches || event.changedTouches.length !== 1) return;
-    // 버튼·입력창을 조작하다가 탭이 바뀌는 것을 방지
-    if (startTarget.closest('button, input, textarea, select, label, [contenteditable=\"true\"], .modal, .pin-keypad')) {
-      startTarget = null;
-      return;
-    }
-    const dx = event.changedTouches[0].clientX - startX;
-    const dy = event.changedTouches[0].clientY - startY;
-    startTarget = null;
-    if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-
-    const activePage = document.querySelector('.page.active');
-    if (!activePage) return;
-    const currentTab = activePage.id.replace('page-', '');
-    if (currentTab === 'records') {
-      const currentView = activePage.dataset.recordView || 'log';
-      if (dx < 0 && currentView === 'log') showRecordTable('defect');
-      else if (dx > 0 && currentView === 'defect') showRecordTable('log');
-      return;
-    }
-    const currentIndex = tabNames.indexOf(currentTab);
-    if (currentIndex < 0) return;
-
-    const nextIndex = dx < 0 ? currentIndex + 1 : currentIndex - 1;
-    if (nextIndex < 0 || nextIndex >= tabNames.length) return;
-    const navButtons = document.querySelectorAll('.top-nav .nav-btn');
-    const nextTab = tabNames[nextIndex];
-    const nextButton = (nextTab === 'log' || nextTab === 'defect')
-      ? document.querySelector('.nav-btn[data-group="records"]')
-      : Array.from(navButtons).find(b => (b.getAttribute('onclick') || '').includes("'" + nextTab + "'"));
-    const enterClass = dx < 0 ? 'tab-enter-next' : 'tab-enter-prev';
-    switchTab(nextTab, nextButton);
-    const nextPage = document.getElementById('page-' + tabNames[nextIndex]);
-    if (nextPage) {
-      nextPage.classList.remove('tab-enter-next', 'tab-enter-prev');
-      // Reflow restarts the animation even when the same tab is visited repeatedly.
-      void nextPage.offsetWidth;
-      nextPage.classList.add(enterClass);
-      nextPage.addEventListener('animationend', () => {
-        nextPage.classList.remove('tab-enter-next', 'tab-enter-prev');
-      }, { once: true });
-    }
-    if (nextButton) {
-      nextButton.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    }
-  }, { passive: true });
 }
 
 // PIN 잠금 및 인증 (숫자 6자리)
@@ -2672,8 +2605,9 @@ function saveLogEntry() {
 
   // 저장 후 작성 폼은 유지하고 다음 기록을 위한 기본값으로 정리한다.
   resetLogEntryForm();
-  const logTabBtn = document.querySelector('.nav-btn[data-group="records"]');
-  switchTab('log', logTabBtn, true);
+  const recordsTabBtn = document.querySelector('.nav-btn[onclick*="switchTab(\'records\'"]');
+  switchTab('records', recordsTabBtn);
+  showRecordTable('log');
   showToast(equip ? `일지 저장 완료! (${equip} → 본설비 자동반영)` : '일지가 저장되었습니다.');
 }
 
@@ -3251,9 +3185,10 @@ function moveLogToDefect(id) {
     return;
   }
   const grp = applyLogEntryToDefectForm(target);
-  const defectTabBtn = document.querySelectorAll('.nav-btn')[2];
-  switchTab('defect', defectTabBtn);
-  setEquipLockState(false, `${getDefectGroupLabel(grp)} 부적합으로 넘어가면서 방지 OFF로 전환되었습니다.`);
+  setEquipLockState(false, `${getDefectGroupLabel(grp)} 부적합 기록표로 이동합니다. 방지 OFF로 전환되었습니다.`);
+  const recordsTabBtn = document.querySelector('.nav-btn[onclick*="switchTab(\'records\'"]');
+  switchTab('records', recordsTabBtn);
+  showRecordTable('defect');
 }
 
 function fillDefectFromLatestLog() {
@@ -3680,7 +3615,6 @@ function initDarkMode() {
 
 function startApp() {
   try { initRecordTablesTab(); showRecordTable('log'); } catch (e) {}
-  initSwipeTabs();
   initDarkMode();
   initPinGate();
   try { setNowTime(); setDefectNowTime(); } catch (e) {}
