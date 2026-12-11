@@ -579,6 +579,184 @@
     color: #fff;
     border-color: #2563eb;
   }
+
+
+  /* ===== 디자인 정돈: 기존 화면 구성·기능 유지 ===== */
+  :root {
+    --bg: #eef3f9;
+    --card: #ffffff;
+    --border: #d8e2ee;
+    --text: #17243a;
+    --muted: #718096;
+    --primary: #3978d5;
+    --surface-sub: #f6f9fd;
+    --surface-head: #eaf1f9;
+    --surface-row-alt: #f3f7fc;
+    --input-bg: #fbfdff;
+    --box-green-bg: #effaf6;
+    --box-green-border: #35a889;
+    --box-green-text: #176b58;
+    --modal-bg: #ffffff;
+  }
+  body {
+    background: radial-gradient(circle at 8% 0%, rgba(210,229,255,.55), transparent 32%),
+                linear-gradient(180deg, #f3f7fc 0%, var(--bg) 100%);
+    letter-spacing: -.12px;
+    line-height: 1.45;
+  }
+  .app-header {
+    background: linear-gradient(110deg, #14243d 0%, #1b3555 58%, #21445e 100%);
+    border-bottom: 1px solid rgba(255,255,255,.12);
+    padding: 9px 14px;
+    box-shadow: 0 4px 16px rgba(18,38,65,.18);
+  }
+  .app-header-title { font-size: 16px; letter-spacing: -.45px; }
+  .theme-toggle-btn {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 999px;
+    padding: 6px 12px;
+    transition: background .18s, transform .18s;
+  }
+  .theme-toggle-btn:active { transform: scale(.96); }
+  .top-nav {
+    background: #203754;
+    box-shadow: 0 5px 14px rgba(22,43,70,.12);
+  }
+  .nav-btn {
+    padding: 12px 3px 10px;
+    font-size: 11.5px;
+    transition: color .18s, background .18s;
+  }
+  .nav-btn.active {
+    color: #fff;
+    background: linear-gradient(180deg, rgba(91,164,239,.18), rgba(91,164,239,.06));
+    border-bottom-color: #69b8ff;
+  }
+  .page { padding: 12px; }
+  .card {
+    border-radius: 15px;
+    border-color: var(--border);
+    padding: 13px;
+    margin-bottom: 13px;
+    box-shadow: 0 5px 18px rgba(36,61,91,.055);
+    transition: box-shadow .18s, border-color .18s;
+  }
+  .card-header {
+    padding-bottom: 9px;
+    margin-bottom: 10px;
+    border-bottom-color: rgba(130,153,181,.24);
+  }
+  .card-title { font-size: 14px; letter-spacing: -.25px; }
+  .btn {
+    border-radius: 9px;
+    padding: 7px 11px;
+    border-color: #d4dfec;
+    box-shadow: 0 1px 2px rgba(22,42,67,.045);
+    transition: transform .14s, box-shadow .14s, filter .14s;
+  }
+  .btn:active { transform: translateY(1px) scale(.98); box-shadow: none; }
+  .btn-primary { background: linear-gradient(135deg,#4389e5,#326bc3); border-color:#326bc3; }
+  .btn-success { background: linear-gradient(135deg,#19a783,#118568); border-color:#118568; }
+  .btn-danger { background: linear-gradient(135deg,#f06b72,#dc4f5c); border-color:#dc4f5c; }
+  input, select, textarea {
+    border-radius: 9px;
+    border-color: #d5e0ec;
+    padding: 8px 10px;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: #6ca5e8;
+    box-shadow: 0 0 0 3px rgba(57,120,213,.13);
+  }
+  .brush-bar {
+    border-radius: 12px;
+    border-color: var(--border);
+    padding: 8px;
+    box-shadow: 0 4px 12px rgba(36,61,91,.07);
+  }
+  .brush-btn {
+    border-radius: 8px;
+    padding: 5px 9px;
+    transition: background .15s, transform .15s;
+  }
+  .brush-btn.selected { outline: 2px solid rgba(57,120,213,.42); }
+  .eq-cell { border-radius: 5px; }
+  .raw-paste-wrap, .excel-table-wrap {
+    border-radius: 11px;
+    border-color: var(--border);
+    box-shadow: inset 0 1px 2px rgba(24,48,77,.025);
+  }
+  .raw-paste-table th, .excel-table th { background: var(--surface-head); }
+  .raw-paste-table td, .excel-table td { border-color: rgba(145,164,188,.28); }
+  .report-table th { background: var(--surface-row-alt); }
+  .report-table td { border-bottom-color: rgba(145,164,188,.25); }
+  .badge { border-radius: 6px; padding: 3px 6px; }
+  .form-grid { gap: 9px; }
+  .form-group label { margin-bottom: 5px; letter-spacing: -.15px; }
+  .chip {
+    border: 1px solid rgba(135,157,184,.22);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  .handover-box { border-radius: 11px; padding: 11px; }
+  .file-drop-box {
+    border-radius: 12px;
+    border-style: dashed;
+    background: linear-gradient(145deg, var(--box-green-bg), rgba(255,255,255,.55));
+  }
+  .sheet-btn { border-radius: 8px; padding: 5px 9px; }
+  .modal-card {
+    border-radius: 18px;
+    box-shadow: 0 18px 55px rgba(0,0,0,.24);
+  }
+  .pin-box { border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.36); }
+  .pin-key { border-radius: 12px; transition: transform .12s, background .12s; }
+  .toast { border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+
+  body.dark-mode {
+    --bg: #0d1524;
+    --card: #172438;
+    --border: #2b3b53;
+    --text: #e8eef8;
+    --muted: #9aabc1;
+    --primary: #69a7f4;
+    --surface-sub: #142136;
+    --surface-head: #22344d;
+    --surface-row-alt: #1c2c43;
+    --input-bg: #111e31;
+    --box-green-bg: #12372f;
+    --box-green-border: #299d7d;
+    --box-green-text: #a8e6d3;
+    --modal-bg: #172438;
+    background: radial-gradient(circle at 8% 0%, rgba(44,82,132,.22), transparent 34%),
+                linear-gradient(180deg, #0d1524 0%, #101b2c 100%);
+  }
+  body.dark-mode .app-header {
+    background: linear-gradient(110deg,#0c1728 0%,#142a43 58%,#18384a 100%);
+  }
+  body.dark-mode .top-nav { background: #14263d; }
+  body.dark-mode .card { box-shadow: 0 7px 22px rgba(0,0,0,.16); }
+  body.dark-mode .btn { border-color: #344963; box-shadow: 0 1px 2px rgba(0,0,0,.16); }
+  body.dark-mode .file-drop-box { background: linear-gradient(145deg,rgba(18,55,47,.9),rgba(23,36,56,.9)); }
+  body.dark-mode .chip { border-color: rgba(148,170,199,.2); }
+
+  @media (max-width: 600px) {
+    .page { padding: 9px; }
+    .card { padding: 11px; border-radius: 13px; margin-bottom: 10px; }
+    .app-header { padding: 8px 11px; }
+    .app-header-title { font-size: 14px; }
+    .nav-btn { font-size: 10.5px; padding: 10px 1px 9px; }
+    .card-header { align-items: flex-start; }
+    .form-grid { gap: 8px; }
+    .file-drop-box > div[style*="display:flex"] { flex-wrap: wrap; }
+    .file-drop-box input { min-width: 0; }
+    .btn { max-width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+
 </style>
 </head>
 <body>
