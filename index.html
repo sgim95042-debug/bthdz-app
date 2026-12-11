@@ -228,6 +228,23 @@
   }
   .page { display: none; padding: 10px; max-width: 960px; margin: 0 auto; }
   .page.active { display: block; }
+  .record-subnav { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px; margin:0 0 10px; border:1px solid var(--border); border-radius:12px; background:var(--surface-sub); }
+  .record-subnav-btn { border:0; border-radius:9px; padding:10px 8px; color:var(--muted); background:transparent; font-size:12px; font-weight:800; cursor:pointer; }
+  .record-subnav-btn.active { color:#fff; background:var(--primary); box-shadow:0 2px 5px rgba(37,99,235,.22); }
+  /* 탭 전환 시 좌우로 부드럽게 슬라이드 */
+  @keyframes tabSlideInFromRight {
+    from { opacity: .72; transform: translate3d(34px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes tabSlideInFromLeft {
+    from { opacity: .72; transform: translate3d(-34px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  .page.tab-enter-next { animation: tabSlideInFromRight .24s cubic-bezier(.22,.75,.25,1) both; }
+  .page.tab-enter-prev { animation: tabSlideInFromLeft .24s cubic-bezier(.22,.75,.25,1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .page.tab-enter-next, .page.tab-enter-prev { animation: none; }
+  }
 
   .card {
     background: var(--card);
@@ -757,6 +774,11 @@
     *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   }
 
+
+  #page-records .record-subnav { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px; margin:0 0 10px; border:1px solid var(--border); border-radius:12px; background:var(--surface-sub); }
+  #page-records .record-subnav-btn { border:0; border-radius:9px; padding:10px 6px; color:var(--muted); background:transparent; font-size:12px; font-weight:800; cursor:pointer; }
+  #page-records .record-subnav-btn.active { color:#fff; background:var(--primary); }
+  .record-swipe-hint { text-align:center; color:var(--muted); font-size:10px; padding:8px 0 2px; }
 </style>
 </head>
 <body>
@@ -808,8 +830,8 @@
   </header>
   <nav class="top-nav">
     <button class="nav-btn active" onclick="switchTab('report', this)">📄 업무보고</button>
-    <button class="nav-btn" onclick="switchTab('log', this)">✍️ 일지</button>
-    <button class="nav-btn" onclick="switchTab('defect', this)">🚨 부적합</button>
+    <button class="nav-btn" data-group="records" onclick="switchTab('log', this)">📝 작업기록</button>
+    <button class="nav-btn" onclick="switchTab('records', this)">📊 기록표</button>
     <button class="nav-btn" onclick="switchTab('equip', this)">🗺️ 설비현황</button>
     <button class="nav-btn" onclick="switchTab('handover', this)">📋 인수인계</button>
   </nav>
@@ -820,12 +842,14 @@
       <div class="card-header">
         <span class="card-title">📄 업무보고 (구글 스프레드시트)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="reportSetupToggleBtn" onclick="toggleReportSetup()">접기 ▲</button>
           <button class="btn btn-sm" onclick="lockNow()">🔒 잠금</button>
           <button class="btn btn-sm" onclick="changePin()">🔑 PIN변경</button>
           <button class="btn btn-danger btn-sm" onclick="requestResetLogs()">🗑️ 일지 초기화</button>
           <button class="btn btn-danger btn-sm" onclick="requestResetEquip()">🗑️ 설비 초기화</button>
         </div>
       </div>
+      <div id="reportSetupContent">
       <div class="file-drop-box" style="border-color:var(--box-green-border); background:var(--box-green-bg);">
         <div style="font-size:12px; font-weight:800; color:var(--box-green-text); margin-bottom:4px;">📗 구글 스프레드시트 시트 직접 연결 (보기 · 자동동기화 검색)</div>
         <div style="font-size:11px; color:var(--text); margin-bottom:6px;">
@@ -847,6 +871,7 @@
 
       <div style="display:flex; justify-content:flex-end; margin-top:6px;">
         <button class="btn btn-danger btn-sm" onclick="clearReport()">업무보고 비우기</button>
+      </div>
       </div>
     </div>
 
@@ -881,6 +906,7 @@
         <span class="card-title">✍️ 검사 일지 작성</span>
         <button class="btn btn-sm" onclick="setNowTime()">⏱ 현재시간</button>
       </div>
+      <div id="logFormBody">
       <div class="form-grid">
         <div class="form-group">
           <label>일자</label>
@@ -928,7 +954,7 @@
         </div>
         <div class="form-group">
           <label>작업자 (선택 또는 직접 입력)</label>
-          <input type="text" id="logWorker" list="workerList" placeholder="선택 또는 직접 입력">
+          <input type="text" id="logWorker" list="workerList" placeholder="선택 또는 직접 입력" oninput="syncLogFreqWithWorker(this.value)" onchange="syncLogFreqWithWorker(this.value)">
           <datalist id="workerList">
             <option value="검사전"><option value="최영환"><option value="전경훈"><option value="김승윤">
             <option value="문기범"><option value="박해성"><option value="손기준"><option value="윤성목">
@@ -986,23 +1012,33 @@
         </div>
       </div>
       <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:10px; padding:9px; font-size:13px;" onclick="saveLogEntry()">💾 일지 저장 (+ 설비 본설비 자동반영)</button>
+      </div>
     </div>
 
     <div class="card">
       <div class="card-header">
         <span class="card-title">📑 작성된 일지 표 (<span id="logCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="toggleLogForm()">✍️ 작성폼 접기/펼치기</button>
+          <button class="btn btn-success btn-sm" onclick="copySelectedLogsTSV()">☑️ 선택 일지 복사</button>
           <button class="btn btn-success btn-sm" onclick="copyAllLogsTSV()">📊 전체 일지 엑셀 복사</button>
           <button class="btn btn-danger btn-sm" onclick="requestResetLogs()">🗑️ 일지 초기화</button>
         </div>
       </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:4px 0 8px;">
+        <label for="logDateFilter" style="font-size:11px; color:var(--muted);">일자 조회</label>
+        <input type="date" id="logDateFilter" onchange="renderLogs()" style="width:auto; min-width:145px; padding:6px; font-size:12px;">
+        <button type="button" class="btn btn-sm" onclick="clearLogDateFilter()">전체 보기</button>
+        <span id="logFilterMeta" style="font-size:11px; color:var(--muted);"></span>
+      </div>
       <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
-        * 셀을 직접 눌러 수정할 수 있으며, [전체 일지 엑셀 복사] 후 엑셀에 그대로 붙여넣기(Ctrl+V) 하세요.
+        * 셀을 직접 눌러 수정할 수 있으며, [전체 일지 엑셀 복사]는 날짜 필터와 관계없이 전체 일지를 복사합니다.
       </div>
       <div class="excel-table-wrap">
         <table class="excel-table">
           <thead>
             <tr>
+              <th><input type="checkbox" aria-label="일지 전체 선택" onchange="toggleAllTableRows('logTableBody', this.checked)" style="width:16px;height:16px;"></th>
               <th>일자</th>
               <th>구분</th>
               <th>Model</th>
@@ -1022,7 +1058,7 @@
             </tr>
           </thead>
           <tbody id="logTableBody">
-            <tr><td colspan="16" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>
+            <tr><td colspan="17" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>
           </tbody>
         </table>
       </div>
@@ -1208,6 +1244,7 @@
       <div class="card-header">
         <span class="card-title">📋 KCC 부적합 기록 표 (<span id="kccDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('KCC')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('KCC')">📊 KCC 엑셀 복사</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('KCC')">🗑️ KCC 비우기</button>
         </div>
@@ -1219,6 +1256,7 @@
         <table class="excel-table">
           <thead>
             <tr>
+              <th><input type="checkbox" aria-label="부적합 전체 선택" onchange="toggleAllTableRows('kccDefectTableBody', this.checked)" style="width:16px;height:16px;"></th>
               <th>일자</th>
               <th>모델</th>
               <th>로트번호</th>
@@ -1259,6 +1297,7 @@
       <div class="card-header">
         <span class="card-title">📋 대덕 부적합 기록 표 (<span id="ddeDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('DDE')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('DDE')">📊 대덕 엑셀 복사</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('DDE')">🗑️ 대덕 비우기</button>
         </div>
@@ -1270,6 +1309,7 @@
         <table class="excel-table">
           <thead>
             <tr>
+              <th><input type="checkbox" aria-label="부적합 전체 선택" onchange="toggleAllTableRows('ddeDefectTableBody', this.checked)" style="width:16px;height:16px;"></th>
               <th>일자</th>
               <th>모델</th>
               <th>로트번호</th>
@@ -1305,6 +1345,17 @@
         </table>
       </div>
     </div>
+  </div>
+
+  <!-- 저장된 기록표 전용 탭: 일지 기록표가 기본, 스와이프로 부적합 기록표 -->
+  <div id="page-records" class="page">
+    <div class="record-subnav" role="tablist" aria-label="기록표 종류">
+      <button type="button" class="record-subnav-btn active" data-record-view="log" onclick="showRecordTable('log')">📑 일지 기록표</button>
+      <button type="button" class="record-subnav-btn" data-record-view="defect" onclick="showRecordTable('defect')">🚨 부적합 기록표</button>
+    </div>
+    <div id="recordTableLog"></div>
+    <div id="recordTableDefect" style="display:none;"></div>
+    <div class="record-swipe-hint">← 좌우로 밀어서 기록표 전환 →</div>
   </div>
 
   <!-- 3. 설비현황 탭 -->
@@ -1571,15 +1622,167 @@ function fallbackCopy(text, msg) {
   showToast(msg);
 }
 
+function initRecordTablesTab() {
+  const page = document.getElementById('page-records');
+  const logHost = document.getElementById('recordTableLog');
+  const defectHost = document.getElementById('recordTableDefect');
+  if (!page || !logHost || !defectHost) return false;
+
+  // 원본 표 카드를 기록표 전용 영역으로 이동한다.
+  // 매번 호출해도 같은 노드를 재사용하므로 입력/수정 기능과 데이터가 유지된다.
+  const moveTableCard = (tableBodyId, host) => {
+    const tbody = document.getElementById(tableBodyId);
+    if (!tbody) return null;
+    const card = tbody.closest('.card');
+    if (!card) return null;
+    if (card.parentElement !== host) host.appendChild(card);
+    return card;
+  };
+
+  const logCard = moveTableCard('logTableBody', logHost);
+  const kccCard = moveTableCard('kccDefectTableBody', defectHost);
+  const ddeCard = moveTableCard('ddeDefectTableBody', defectHost);
+
+  if (!logCard && !logHost.querySelector('.card')) {
+    logHost.innerHTML = '<div class="card"><div class="card-header"><span class="card-title">일지 기록표를 불러오지 못했습니다.</span></div><div style="padding:12px;color:var(--muted);">일지 표 요소를 찾을 수 없습니다.</div></div>';
+  }
+  if (!kccCard && !ddeCard && !defectHost.querySelector('.card')) {
+    defectHost.innerHTML = '<div class="card"><div class="card-header"><span class="card-title">부적합 기록표를 불러오지 못했습니다.</span></div><div style="padding:12px;font-size:12px;color:var(--muted);">부적합 표 요소를 찾을 수 없습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.</div></div>';
+  }
+
+  page.dataset.ready = '1';
+  return true;
+}
+
+function showRecordTable(which) {
+  const page = document.getElementById('page-records');
+  if (!page) return;
+
+  initRecordTablesTab();
+
+  const log = document.getElementById('recordTableLog');
+  const defect = document.getElementById('recordTableDefect');
+  if (!log || !defect) return;
+
+  const showDefect = which === 'defect';
+  // hidden 속성과 inline display를 함께 갱신해 모바일 웹뷰에서도 확실히 전환
+  log.hidden = showDefect;
+  defect.hidden = !showDefect;
+  log.style.display = showDefect ? 'none' : 'block';
+  defect.style.display = showDefect ? 'block' : 'none';
+  defect.style.visibility = showDefect ? 'visible' : 'hidden';
+
+  document.querySelectorAll('#page-records [data-record-view]').forEach(btn => {
+    const active = btn.dataset.recordView === (showDefect ? 'defect' : 'log');
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+
+  if (showDefect) {
+    renderDefects();
+    // 렌더링 후 표가 실제 기록표 영역 안에 있는지 한 번 더 보장
+    const kcc = document.getElementById('kccDefectTableBody');
+    const dde = document.getElementById('ddeDefectTableBody');
+    if (kcc && kcc.closest('.card') && kcc.closest('.card').parentElement !== defect) {
+      defect.appendChild(kcc.closest('.card'));
+    }
+    if (dde && dde.closest('.card') && dde.closest('.card').parentElement !== defect) {
+      defect.appendChild(dde.closest('.card'));
+    }
+  } else {
+    renderLogs();
+  }
+  page.dataset.recordView = showDefect ? 'defect' : 'log';
+}
+
 function switchTab(tab, btn) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('page-' + tab).classList.add('active');
-  if (btn) btn.classList.add('active');
+  const page = document.getElementById('page-' + tab);
+  if (page) page.classList.add('active');
+
+  const groupButton = document.querySelector('.nav-btn[data-group="records"]');
+  let activeTopButton = btn && btn.classList.contains('nav-btn') ? btn : null;
+  if (tab === 'log' || tab === 'defect') activeTopButton = groupButton;
+  if (!activeTopButton) activeTopButton = Array.from(document.querySelectorAll('.top-nav .nav-btn')).find(b => (b.getAttribute('onclick') || '').includes("'" + tab + "'"));
+  if (activeTopButton) activeTopButton.classList.add('active');
+
+  document.querySelectorAll('.record-subnav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.recordView === tab);
+    b.setAttribute('aria-selected', b.dataset.recordView === tab ? 'true' : 'false');
+  });
   if (tab === 'equip') renderAllEquipGrids();
   if (tab === 'handover') renderHandover();
   if (tab === 'log') renderLogs();
   if (tab === 'defect') renderDefects();
+  if (tab === 'records') { renderLogs(); renderDefects(); showRecordTable('log'); }
+}
+
+// 화면 좌우 스와이프로 이전/다음 탭 이동
+function initSwipeTabs() {
+  const app = document.getElementById('appContent');
+  if (!app || app.dataset.swipeTabsReady === '1') return;
+  app.dataset.swipeTabsReady = '1';
+
+  const tabNames = ['report', 'log', 'defect', 'records', 'equip', 'handover'];
+  let startX = 0;
+  let startY = 0;
+  let startTarget = null;
+
+  app.addEventListener('touchstart', (event) => {
+    if (!event.touches || event.touches.length !== 1) return;
+    startX = event.touches[0].clientX;
+    startY = event.touches[0].clientY;
+    startTarget = event.target;
+  }, { passive: true });
+
+  app.addEventListener('touchend', (event) => {
+    if (!startTarget || !event.changedTouches || event.changedTouches.length !== 1) return;
+    // 버튼·입력창을 조작하다가 탭이 바뀌는 것을 방지
+    if (startTarget.closest('button, input, textarea, select, label, [contenteditable=\"true\"], .modal, .pin-keypad')) {
+      startTarget = null;
+      return;
+    }
+    const dx = event.changedTouches[0].clientX - startX;
+    const dy = event.changedTouches[0].clientY - startY;
+    startTarget = null;
+    if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+
+    const activePage = document.querySelector('.page.active');
+    if (!activePage) return;
+    const currentTab = activePage.id.replace('page-', '');
+    if (currentTab === 'records') {
+      const currentView = activePage.dataset.recordView || 'log';
+      if (dx < 0 && currentView === 'log') showRecordTable('defect');
+      else if (dx > 0 && currentView === 'defect') showRecordTable('log');
+      return;
+    }
+    const currentIndex = tabNames.indexOf(currentTab);
+    if (currentIndex < 0) return;
+
+    const nextIndex = dx < 0 ? currentIndex + 1 : currentIndex - 1;
+    if (nextIndex < 0 || nextIndex >= tabNames.length) return;
+    const navButtons = document.querySelectorAll('.top-nav .nav-btn');
+    const nextTab = tabNames[nextIndex];
+    const nextButton = (nextTab === 'log' || nextTab === 'defect')
+      ? document.querySelector('.nav-btn[data-group="records"]')
+      : Array.from(navButtons).find(b => (b.getAttribute('onclick') || '').includes("'" + nextTab + "'"));
+    const enterClass = dx < 0 ? 'tab-enter-next' : 'tab-enter-prev';
+    switchTab(nextTab, nextButton);
+    const nextPage = document.getElementById('page-' + tabNames[nextIndex]);
+    if (nextPage) {
+      nextPage.classList.remove('tab-enter-next', 'tab-enter-prev');
+      // Reflow restarts the animation even when the same tab is visited repeatedly.
+      void nextPage.offsetWidth;
+      nextPage.classList.add(enterClass);
+      nextPage.addEventListener('animationend', () => {
+        nextPage.classList.remove('tab-enter-next', 'tab-enter-prev');
+      }, { once: true });
+    }
+    if (nextButton) {
+      nextButton.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, { passive: true });
 }
 
 // PIN 잠금 및 인증 (숫자 6자리)
@@ -2246,6 +2449,15 @@ async function syncGoogleSheetData() {
   }
 }
 
+function toggleReportSetup() {
+  const content = document.getElementById('reportSetupContent');
+  const button = document.getElementById('reportSetupToggleBtn');
+  if (!content || !button) return;
+  const isCollapsed = content.style.display === 'none';
+  content.style.display = isCollapsed ? '' : 'none';
+  button.textContent = isCollapsed ? '접기 ▲' : '펼치기 ▼';
+}
+
 function clearReport() {
   reportData = [];
   rawExcelRows = [];
@@ -2355,6 +2567,27 @@ function autoDetectRoom(eq) {
   else if (v.startsWith('3-')) document.getElementById('logRoom').value = '3';
 }
 
+function syncLogFreqWithWorker(workerName) {
+  const freq = document.getElementById('logFreq');
+  if (!freq) return;
+  if (String(workerName || '').trim() === '검사전') {
+    freq.value = '검사전';
+  }
+}
+
+function toggleLogForm() {
+  const body = document.getElementById('logFormBody');
+  if (!body) return;
+  const hidden = body.style.display === 'none';
+  body.style.display = hidden ? '' : 'none';
+}
+
+function clearLogDateFilter() {
+  const el = document.getElementById('logDateFilter');
+  if (el) el.value = '';
+  renderLogs();
+}
+
 function saveLogEntry() {
   const rawDateInput = document.getElementById('logDate').value || syncLogAnchorDate(false);
   if (rawDateInput) {
@@ -2426,6 +2659,8 @@ function saveLogEntry() {
   document.getElementById('logWorker').value = '';
 
   renderLogs();
+  const formBody = document.getElementById('logFormBody');
+  if (formBody) formBody.style.display = 'none';
   showToast(equip ? `일지 저장 완료! (${equip} → 본설비 자동반영)` : '일지가 저장되었습니다.');
 }
 
@@ -2479,16 +2714,22 @@ function updateLogCell(id, field, value) {
 }
 
 function renderLogs() {
-  document.getElementById('logCount').textContent = logEntries.length;
   const tbody = document.getElementById('logTableBody');
-  if (logEntries.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="16" style="text-align:center; color:#94a3b8; padding:16px;">저장된 일지가 없습니다.</td></tr>';
+  const filterValue = document.getElementById('logDateFilter')?.value || '';
+  const filterDate = filterValue ? formatMonthDay(filterValue) : '';
+  const filtered = filterDate ? logEntries.filter(item => formatMonthDay(item.date) === filterDate) : logEntries;
+  document.getElementById('logCount').textContent = filtered.length;
+  const meta = document.getElementById('logFilterMeta');
+  if (meta) meta.textContent = filterDate ? `전체 ${logEntries.length}건 중 ${filtered.length}건 표시` : `전체 ${logEntries.length}건`;
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="17" style="text-align:center; color:#94a3b8; padding:16px;">해당 날짜에 저장된 일지가 없습니다.</td></tr>';
     return;
   }
-  const ordered = [...logEntries].reverse();
+  const ordered = [...filtered].reverse();
   const disAttr = equipLockOn ? ' disabled' : '';
   tbody.innerHTML = ordered.map(item => `
     <tr>
+      <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="일지 선택" style="width:16px;height:16px;"></td>
       <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateLogCell(${item.id},'date',formatMonthDay(this.value)); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:54px; text-align:center;" value="${escapeHtml(item.client)}" onchange="updateLogCell(${item.id},'client',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:110px;" value="${escapeHtml(item.model)}" onchange="updateLogCell(${item.id},'model',this.value)"></td>
@@ -2517,6 +2758,32 @@ function deleteLog(id) {
   logEntries = logEntries.filter(x => x.id !== id);
   localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
   renderLogs();
+}
+
+function toggleAllTableRows(tbodyId, checked) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  tbody.querySelectorAll('input.row-select').forEach(cb => { cb.checked = checked; });
+}
+
+function getSelectedIds(tbodyId) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return [];
+  return Array.from(tbody.querySelectorAll('input.row-select:checked'))
+    .map(cb => Number(cb.dataset.rowId)).filter(Number.isFinite);
+}
+
+function copySelectedLogsTSV() {
+  const ids = getSelectedIds('logTableBody');
+  if (!ids.length) { showToast('복사할 일지를 먼저 선택해 주세요.'); return; }
+  const selected = ids.map(id => logEntries.find(r => Number(r.id) === id)).filter(Boolean);
+  const lines = selected.map(r => [
+    formatMonthDay(r.date), r.client || '', r.model || '', r.lot || '',
+    r.checker || '', r.shift || '', r.worker || '', formatTime24(r.time),
+    r.room || '', r.equip || '', r.loadCnt || '', r.freq || '',
+    r.setter || '', r.jig || ''
+  ].join('\t'));
+  copyText(lines.join('\n'), `선택한 일지 ${selected.length}건이 복사되었습니다! 엑셀에 붙여넣으세요.`);
 }
 
 function copyAllLogsTSV() {
@@ -2652,7 +2919,7 @@ function getRoomHandoverText(roomName) {
     const belongsToRoom = eq ? (roomEqSet.has(eq) || resolvedRoom === roomNum) : (resolvedRoom === roomNum);
     if (!belongsToRoom) continue;
 
-    const model = String(d.model || '').trim();
+    const model = String(d.model || '').trim().replace(/^[()]+|[()]+$/g, '');
     const eqLabel = eq ? `#${eq}` : '#호기미상';
     const token = model ? `${eqLabel}(${model})` : eqLabel;
 
@@ -2669,11 +2936,19 @@ function getRoomHandoverText(roomName) {
     }
   }
 
+  const sortPinItems = (items) => items.sort((a, b) => {
+    const equipA = (a.match(/^#([^ (]+)/) || [,''])[1];
+    const equipB = (b.match(/^#([^ (]+)/) || [,''])[1];
+    return naturalEquipSort(equipA, equipB) || a.localeCompare(b, 'ko');
+  });
+  sortPinItems(pinDentItems);
+  sortPinItems(pinMarkItems);
+
   return `${roomName}>
-비가동 : ${downList.length ? downList.join(' ') : '없음'}
-못봄 : ${unseenList.length ? unseenList.join(' ') : '없음'}
-핀덴트주의 : ${pinDentItems.length ? pinDentItems.join(' ') : '없음'}
-핀마크주의 : ${pinMarkItems.length ? pinMarkItems.join(' ') : '없음'}`;
+비가동 : ${downList.length ? downList.join(' ') : 'X'}
+못봄 : ${unseenList.length ? unseenList.join(' ') : 'X'}
+핀덴트주의 : ${pinDentItems.length ? pinDentItems.join(' ') : 'X'}
+핀마크주의 : ${pinMarkItems.length ? pinMarkItems.join(' ') : 'X'}`;
 }
 
 function renderHandover() {
@@ -3245,7 +3520,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
   if (countEl) countEl.textContent = list.length;
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="27" style="text-align:center; color:#94a3b8; padding:16px;">저장된 ${label} 부적합 내역이 없습니다.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="28" style="text-align:center; color:#94a3b8; padding:16px;">저장된 ${label} 부적합 내역이 없습니다.</td></tr>`;
     return;
   }
 
@@ -3253,6 +3528,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
   const disAttr = equipLockOn ? ' disabled' : '';
   tbody.innerHTML = ordered.map(item => `
     <tr>
+      <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="부적합 선택" style="width:16px;height:16px;"></td>
       <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateDefectCell(${item.id},'date',formatMonthDay(this.value)); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:105px;" value="${escapeHtml(item.model)}" onchange="updateDefectCell(${item.id},'model',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:128px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateDefectCell(${item.id},'lot',this.value)"></td>
@@ -3334,6 +3610,26 @@ function copyClientDefectsTSV(group) {
   copyText(lines.join('\n'), `${label} 부적합 ${ordered.length}건이 복사되었습니다! 엑셀 A열에 붙여넣으세요.`);
 }
 
+function copySelectedDefectsTSV(group) {
+  const tbodyId = group === 'KCC' ? 'kccDefectTableBody' : 'ddeDefectTableBody';
+  const ids = getSelectedIds(tbodyId);
+  const label = getDefectGroupLabel(group);
+  if (!ids.length) { showToast(`복사할 ${label} 부적합 내역을 먼저 선택해 주세요.`); return; }
+  const selected = ids.map(id => defectEntries.find(r => Number(r.id) === id))
+    .filter(r => r && resolveDefectGroup(r.clientGroup, r.lot, r.model) === group);
+  if (!selected.length) { showToast('선택한 항목을 찾을 수 없습니다.'); return; }
+  const lines = selected.map(r => [
+    formatMonthDay(r.date), r.model || '', r.lot || '', r.defectType || '',
+    r.firstLot || '', r.topBottom || '', r.equip || '', r.room || '',
+    r.shift || '', r.checker || '', r.symptom1 || '', r.symptom2 || '',
+    formatTime24(r.foundTime), formatTime24(r.actionTime), r.lastWorker || '',
+    r.stripSame || '', r.receiver || '', r.loadCnt || '', r.freq || '',
+    r.actionDone || '', r.shuttle1 || '', r.shuttle2 || '', r.actionDetail || '',
+    r.note || '', r.jigPhoto || '', r.setter || ''
+  ].join('\t'));
+  copyText(lines.join('\n'), `선택한 ${label} 부적합 ${selected.length}건이 복사되었습니다! 엑셀에 붙여넣으세요.`);
+}
+
 const THEME_STORAGE_KEY = 'bbt_dark_mode_v1';
 
 function applyDarkMode(isDark) {
@@ -3370,6 +3666,7 @@ function initDarkMode() {
 }
 
 function startApp() {
+  initSwipeTabs();
   initDarkMode();
   initPinGate();
   try { setNowTime(); setDefectNowTime(); } catch (e) {}
