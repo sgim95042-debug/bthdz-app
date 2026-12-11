@@ -1354,9 +1354,6 @@
       <button type="button" class="record-subnav-btn active" data-record-view="log" onclick="showRecordTable('log')">📑 일지 기록표</button>
       <button type="button" class="record-subnav-btn" data-record-view="defect" onclick="showRecordTable('defect')">🚨 부적합 기록표</button>
     </div>
-    <div class="brush-bar" style="justify-content:flex-end; margin:0 0 8px;">
-      <button type="button" class="btn btn-danger btn-sm" onclick="deleteSelectedRecordRows()">🗑️ 선택삭제</button>
-    </div>
     <div id="recordTableLog"></div>
     <div id="recordTableDefect" style="display:none;"></div>
   </div>
@@ -2721,35 +2718,6 @@ function getSelectedIds(tbodyId) {
   if (!tbody) return [];
   return Array.from(tbody.querySelectorAll('input.row-select:checked'))
     .map(cb => Number(cb.dataset.rowId)).filter(Number.isFinite);
-}
-
-function deleteSelectedRecordRows() {
-  if (equipLockOn) {
-    showToast('방지 ON 상태입니다. 선택한 기록을 삭제할 수 없습니다.');
-    return;
-  }
-  const isDefect = document.getElementById('page-records')?.dataset.recordView === 'defect';
-  if (!isDefect) {
-    const ids = getSelectedIds('logTableBody');
-    if (!ids.length) { showToast('삭제할 일지를 먼저 선택해 주세요.'); return; }
-    openConfirmModal('🗑️ 선택한 일지 삭제', `선택한 일지 ${ids.length}건을 삭제하시겠습니까?`, () => {
-      const selected = new Set(ids);
-      logEntries = logEntries.filter(item => !selected.has(Number(item.id)));
-      localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
-      renderLogs();
-      showToast(`선택한 일지 ${ids.length}건을 삭제했습니다.`);
-    });
-    return;
-  }
-  const ids = [...getSelectedIds('kccDefectTableBody'), ...getSelectedIds('ddeDefectTableBody')];
-  if (!ids.length) { showToast('삭제할 부적합 내역을 먼저 선택해 주세요.'); return; }
-  openConfirmModal('🗑️ 선택한 부적합 삭제', `선택한 부적합 내역 ${ids.length}건을 삭제하시겠습니까?`, () => {
-    const selected = new Set(ids);
-    defectEntries = defectEntries.filter(item => !selected.has(Number(item.id)));
-    localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
-    renderDefects();
-    showToast(`선택한 부적합 내역 ${ids.length}건을 삭제했습니다.`);
-  });
 }
 
 function copySelectedLogsTSV() {
