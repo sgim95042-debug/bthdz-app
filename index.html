@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>테테작업일지</title>
+<title>테테</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -530,6 +530,15 @@
     background: rgba(59, 130, 246, 0.14);
     box-shadow: inset 0 0 0 2px var(--primary);
   }
+  .cell-input.receiver-missing {
+    background: #fef08a !important;
+    color: #713f12 !important;
+    font-weight: 800;
+  }
+  .cell-input.receiver-missing:focus {
+    background: #fde047 !important;
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
   .cell-input.action-time-pending {
     background: #fef08a;
     color: #713f12;
@@ -1016,7 +1025,6 @@
       <div class="card-header">
         <span class="card-title">📑 작성된 일지 표 (<span id="logCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="toggleLogForm()">✍️ 작성폼 접기/펼치기</button>
           <button class="btn btn-success btn-sm" onclick="copySelectedLogsTSV()">☑️ 선택 일지 복사</button>
           <button class="btn btn-success btn-sm" onclick="copyAllLogsTSV()">📊 전체 일지 엑셀 복사</button>
           <button class="btn btn-danger btn-sm" onclick="requestResetLogs()">🗑️ 일지 초기화</button>
@@ -1241,7 +1249,6 @@
       <div class="card-header">
         <span class="card-title">📋 KCC 부적합 기록 표 (<span id="kccDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="addDefectRow('KCC')">＋ 부적합 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('KCC')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('KCC')">📊 KCC 엑셀 복사</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('KCC')">🗑️ KCC 비우기</button>
@@ -1295,7 +1302,6 @@
       <div class="card-header">
         <span class="card-title">📋 대덕 부적합 기록 표 (<span id="ddeDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="addDefectRow('DDE')">＋ 부적합 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('DDE')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('DDE')">📊 대덕 엑셀 복사</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('DDE')">🗑️ 대덕 비우기</button>
@@ -2530,13 +2536,6 @@ function syncLogFreqWithWorker(workerName) {
   }
 }
 
-function toggleLogForm() {
-  const body = document.getElementById('logFormBody');
-  if (!body) return;
-  const hidden = body.style.display === 'none';
-  body.style.display = hidden ? '' : 'none';
-}
-
 function clearLogDateFilter() {
   const el = document.getElementById('logDateFilter');
   if (el) el.value = '';
@@ -2775,7 +2774,8 @@ function toggleEquipStatus(eqId) {
     return;
   }
   triggerHaptic(18);
-  const nextStatus = currentBrush || '';
+  const selectedStatus = currentBrush || '';
+  const nextStatus = selectedStatus && equipStatus[eqId] === selectedStatus ? '' : selectedStatus;
   if (nextStatus) equipStatus[eqId] = nextStatus;
   else delete equipStatus[eqId];
   localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
@@ -3118,9 +3118,18 @@ function autoDetectDefectRoom(eq) {
 
 function syncActionDoneByDefectType(val) {
   const actionDoneEl = document.getElementById('defActionDone');
-  if (!actionDoneEl) return;
-  if (String(val || '').trim() === '정상') {
-    actionDoneEl.value = '정상';
+  const noteEl = document.getElementById('defNote');
+  const defectType = String(val || '').trim();
+
+  if (defectType === '정상') {
+    if (actionDoneEl) actionDoneEl.value = '정상';
+    // 정상 선택 시 부적합 입력폼의 비고란에도 즉시 표시
+    if (noteEl && (!noteEl.value.trim() || noteEl.value.trim() === '특이사항없음')) {
+      noteEl.value = '특이사항없음';
+    }
+  } else if (noteEl && noteEl.value.trim() === '특이사항없음') {
+    // 정상에서 다른 불량유형으로 바꾸면 자동 입력한 문구만 제거
+    noteEl.value = '';
   }
 }
 
@@ -3254,7 +3263,12 @@ function saveDefectEntry() {
   const shuttle1 = document.getElementById('defShuttle1').value.trim();
   const shuttle2 = document.getElementById('defShuttle2').value.trim();
   const actionDetail = document.getElementById('defActionDetail').value.trim();
-  const note = document.getElementById('defNote').value.trim();
+  let note = document.getElementById('defNote').value.trim();
+  // 입력폼에서 정상으로 저장할 때 비고가 비어 있으면 자동 문구를 기록
+  if (defectType === '정상' && !note) {
+    note = '특이사항없음';
+    document.getElementById('defNote').value = note;
+  }
   const jigPhoto = document.getElementById('defJigPhoto').value.trim();
 
   if (!lot && !model && !equip && !symptom1) {
@@ -3321,30 +3335,6 @@ function saveDefectEntry() {
   showRecordTable('defect');
 }
 
-function addDefectRow(group) {
-  if (equipLockOn) {
-    showToast('방지 ON 상태입니다. 방지를 해제한 뒤 부적합을 추가해주세요.');
-    return;
-  }
-  if (group !== 'KCC' && group !== 'DDE') return;
-  const now = new Date();
-  const date = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
-  const newItem = {
-    id: Date.now(), clientGroup: group, date, model: '', lot: '', defectType: '',
-    firstLot: '연속로트', topBottom: '', equip: '', room: '', shift: '', checker: '',
-    symptom1: '', symptom2: '', foundTime: '', actionTime: '', lastWorker: '',
-    stripSame: '', receiver: '', loadCnt: '', freq: '', actionDone: '정상',
-    shuttle1: '', shuttle2: '', actionDetail: '', note: '', jigPhoto: '', setter: ''
-  };
-  defectEntries.unshift(newItem);
-  localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
-  renderDefects();
-  const tbodyId = group === 'KCC' ? 'kccDefectTableBody' : 'ddeDefectTableBody';
-  const firstInput = document.querySelector(`#${tbodyId} tr input.cell-input`);
-  if (firstInput) firstInput.focus();
-  showToast(`${getDefectGroupLabel(group)} 기록표에 새 행을 추가했습니다. 내용을 입력해주세요.`);
-}
-
 function updateDefectCell(id, field, value) {
   if (equipLockOn) {
     renderDefects();
@@ -3354,6 +3344,19 @@ function updateDefectCell(id, field, value) {
   const target = defectEntries.find(x => x.id === id);
   if (!target) return;
   target[field] = value;
+  if (field === 'defectType') {
+    const defectType = String(value || '').trim();
+    if (defectType === '정상') {
+      target.actionDone = '정상';
+      target.note = '특이사항없음';
+      if (target.actionDetail === '지그이물제거') target.actionDetail = '';
+    } else if (defectType) {
+      target.actionDone = '조치';
+      if (target.note === '특이사항없음') target.note = '';
+      if (defectType === '찍힘/눌림') target.actionDetail = '지그이물제거';
+      else if (target.actionDetail === '지그이물제거') target.actionDetail = '';
+    }
+  }
   if (field === 'equip' && value.trim()) {
     const eqUp = value.trim().toUpperCase();
     target.equip = eqUp;
@@ -3459,17 +3462,11 @@ function handleTableDefectTypeChange(id, selectEl) {
     }
     addCustomDefectType(trimmed);
     updateDefectCell(id, 'defectType', trimmed);
-    if (trimmed === '정상') {
-      updateDefectCell(id, 'actionDone', '정상');
-    }
     renderDefects();
     showToast(`불량유형 '${trimmed}'이(가) 추가·적용되었습니다.`);
     return;
   }
   updateDefectCell(id, 'defectType', val);
-  if (val === '정상') {
-    updateDefectCell(id, 'actionDone', '정상');
-  }
   renderDefects();
 }
 
@@ -3526,7 +3523,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
       })()}</td>
       <td><input class="cell-input"${disAttr} style="width:72px; text-align:center;" value="${escapeHtml(item.lastWorker)}" onchange="updateDefectCell(${item.id},'lastWorker',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.stripSame)}" onchange="updateDefectCell(${item.id},'stripSame',this.value)"></td>
-      <td><input class="cell-input"${disAttr} style="width:72px; text-align:center;" value="${escapeHtml(item.receiver)}" onchange="updateDefectCell(${item.id},'receiver',this.value)"></td>
+      <td><input class="cell-input${String(item.defectType || '').trim() !== '정상' && !String(item.receiver || '').trim() ? ' receiver-missing' : ''}"${disAttr} style="width:72px; text-align:center;" value="${escapeHtml(item.receiver)}" onchange="updateDefectCell(${item.id},'receiver',this.value); renderDefects();"></td>
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.loadCnt)}" onchange="updateDefectCell(${item.id},'loadCnt',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.freq)}" onchange="updateDefectCell(${item.id},'freq',this.value)"></td>
       <td>${renderSelectOptions(['정상','조치','재조치'], item.actionDone, `updateDefectCell(${item.id},'actionDone',this.value); renderDefects();`, 'width:70px;')}</td>
