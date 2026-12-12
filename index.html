@@ -1241,6 +1241,7 @@
       <div class="card-header">
         <span class="card-title">📋 KCC 부적합 기록 표 (<span id="kccDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="addDefectRow('KCC')">＋ 부적합 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('KCC')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('KCC')">📊 KCC 엑셀 복사</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('KCC')">🗑️ KCC 비우기</button>
@@ -1294,6 +1295,7 @@
       <div class="card-header">
         <span class="card-title">📋 대덕 부적합 기록 표 (<span id="ddeDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="addDefectRow('DDE')">＋ 부적합 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('DDE')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('DDE')">📊 대덕 엑셀 복사</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('DDE')">🗑️ 대덕 비우기</button>
@@ -3317,6 +3319,30 @@ function saveDefectEntry() {
   // 저장이 완료된 뒤 부적합 기록표 탭으로 이동합니다.
   switchTab('records');
   showRecordTable('defect');
+}
+
+function addDefectRow(group) {
+  if (equipLockOn) {
+    showToast('방지 ON 상태입니다. 방지를 해제한 뒤 부적합을 추가해주세요.');
+    return;
+  }
+  if (group !== 'KCC' && group !== 'DDE') return;
+  const now = new Date();
+  const date = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+  const newItem = {
+    id: Date.now(), clientGroup: group, date, model: '', lot: '', defectType: '',
+    firstLot: '연속로트', topBottom: '', equip: '', room: '', shift: '', checker: '',
+    symptom1: '', symptom2: '', foundTime: '', actionTime: '', lastWorker: '',
+    stripSame: '', receiver: '', loadCnt: '', freq: '', actionDone: '정상',
+    shuttle1: '', shuttle2: '', actionDetail: '', note: '', jigPhoto: '', setter: ''
+  };
+  defectEntries.unshift(newItem);
+  localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
+  renderDefects();
+  const tbodyId = group === 'KCC' ? 'kccDefectTableBody' : 'ddeDefectTableBody';
+  const firstInput = document.querySelector(`#${tbodyId} tr input.cell-input`);
+  if (firstInput) firstInput.focus();
+  showToast(`${getDefectGroupLabel(group)} 기록표에 새 행을 추가했습니다. 내용을 입력해주세요.`);
 }
 
 function updateDefectCell(id, field, value) {
