@@ -2026,7 +2026,7 @@ function normalizeLotNumber(lot, client = '') {
   }
 
   if (isDde) {
-    if (/^\d{7,}\d{4}S$/i.test(s) && !s.includes('-')) {
+    if (!s.includes('-') && /^[A-Za-z0-9]{4,}\d{4}S$/i.test(s)) {
       s = s.replace(/(\d{4}S)$/i, '-$1').toUpperCase();
     }
   }
