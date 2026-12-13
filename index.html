@@ -787,6 +787,47 @@
   #page-records .record-subnav { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px; margin:0 0 10px; border:1px solid var(--border); border-radius:12px; background:var(--surface-sub); }
   #page-records .record-subnav-btn { border:0; border-radius:9px; padding:10px 6px; color:var(--muted); background:transparent; font-size:12px; font-weight:800; cursor:pointer; }
   #page-records .record-subnav-btn.active { color:#fff; background:var(--primary); }
+
+  /* 일지·부적합 기록표: 가로 스크롤 시 체크박스 열 고정 */
+  .excel-table-wrap {
+    overflow-x: auto;
+    overflow-y: visible;
+    position: relative;
+    -webkit-overflow-scrolling: touch;
+    isolation: isolate;
+  }
+  .excel-table th:first-child,
+  .excel-table td:first-child {
+    position: sticky;
+    left: 0;
+    min-width: 42px;
+    width: 42px;
+    max-width: 42px;
+    text-align: center;
+    padding-left: 4px;
+    padding-right: 4px;
+    background: var(--surface-head);
+    box-shadow: 2px 0 4px rgba(25,45,70,.10);
+  }
+  .excel-table th:first-child {
+    z-index: 4;
+    background: var(--surface-head);
+  }
+  .excel-table td:first-child {
+    z-index: 2;
+    background: var(--card);
+  }
+
+  /* 기록표 복사 진행 위치 표시용 파스텔 연보라 행 강조 */
+  .excel-table tbody tr.record-painted > td,
+  .excel-table tbody tr.record-painted > td:first-child { background:#eee7ff !important; color:#35245f !important; }
+  .excel-table tbody tr.record-painted .cell-input,
+  .excel-table tbody tr.record-painted select { background:transparent !important; color:#35245f !important; }
+  .excel-table tbody tr.record-painted .cell-input:focus,
+  .excel-table tbody tr.record-painted select:focus { background:rgba(255,255,255,.55) !important; }
+  .record-paint-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:0 0 10px; padding:8px; border:1px solid var(--border); border-radius:11px; background:var(--card); }
+  .record-paint-toolbar .paint-hint { color:var(--muted); font-size:11px; flex:1 1 100%; }
+  .record-paint-toolbar .brush-btn.active { background:#e9ddff; color:#4b2b83; border-color:#9b7bd4; outline:2px solid rgba(155,123,212,.22); }
 </style>
 </head>
 <body>
@@ -1365,6 +1406,12 @@
     <div class="record-subnav" role="tablist" aria-label="기록표 종류">
       <button type="button" class="record-subnav-btn active" data-record-view="log" onclick="showRecordTable('log')">📑 일지 기록표</button>
       <button type="button" class="record-subnav-btn" data-record-view="defect" onclick="showRecordTable('defect')">🚨 부적합 기록표</button>
+    </div>
+    <div class="record-paint-toolbar">
+      <button type="button" id="recordPaintBtn" class="brush-btn" onclick="setRecordPaintMode('paint')">🎨 페인트칠하기</button>
+      <button type="button" id="recordEraseBtn" class="brush-btn" onclick="setRecordPaintMode('erase')">↩ 되돌리기</button>
+      <button type="button" class="brush-btn" onclick="setRecordPaintMode('off')">✋ 모드 종료</button>
+      <span class="paint-hint" id="recordPaintHint">페인트칠하기를 누른 뒤 표시할 행의 셀을 누르세요. 되돌리기를 선택하면 해당 행의 색상이 원래대로 돌아옵니다.</span>
     </div>
     <div id="recordTableLog"></div>
     <div id="recordTableDefect" style="display:none;"></div>
@@ -2665,6 +2712,48 @@ function updateLogCell(id, field, value) {
   localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
 }
 
+// 일지/부적합 기록표의 엑셀 붙여넣기 진행 위치 표시
+let recordPaintMode = 'off';
+const RECORD_PAINT_STORAGE_KEY = 'bbt_record_painted_rows_v1';
+function getRecordPaintedRows() {
+  try { return JSON.parse(localStorage.getItem(RECORD_PAINT_STORAGE_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+}
+function isRecordRowPainted(kind, id) {
+  return !!getRecordPaintedRows()[`${kind}:${id}`];
+}
+function setRecordRowPainted(kind, id, painted) {
+  const marks = getRecordPaintedRows();
+  const key = `${kind}:${id}`;
+  if (painted) marks[key] = true; else delete marks[key];
+  localStorage.setItem(RECORD_PAINT_STORAGE_KEY, JSON.stringify(marks));
+}
+function setRecordPaintMode(mode) {
+  recordPaintMode = ['paint','erase'].includes(mode) ? mode : 'off';
+  const paintBtn = document.getElementById('recordPaintBtn');
+  const eraseBtn = document.getElementById('recordEraseBtn');
+  if (paintBtn) paintBtn.classList.toggle('active', recordPaintMode === 'paint');
+  if (eraseBtn) eraseBtn.classList.toggle('active', recordPaintMode === 'erase');
+  const hint = document.getElementById('recordPaintHint');
+  if (hint) hint.textContent = recordPaintMode === 'paint'
+    ? '🎨 표시 모드: 색칠할 행의 셀을 누르면 한 줄 전체가 파스텔 연보라색으로 표시됩니다.'
+    : recordPaintMode === 'erase'
+      ? '↩ 되돌리기 모드: 원래 색으로 돌릴 행의 셀을 누르세요.'
+      : '페인트칠하기를 누른 뒤 표시할 행의 셀을 누르세요. 되돌리기를 선택하면 해당 행의 색상이 원래대로 돌아옵니다.';
+}
+function handleRecordRowPaint(event, kind, id) {
+  if (recordPaintMode === 'off') return;
+  // 선택 체크박스와 삭제/이동 버튼은 원래 동작을 유지합니다.
+  if (event.target.closest('button, a, label, input[type=checkbox]')) return;
+  // 페인트 모드에서는 입력칸/선택칸을 눌러도 편집 대신 행 표시를 우선합니다.
+  if (event.target.closest('input, select, textarea')) event.preventDefault();
+  const row = event.currentTarget;
+  const paint = recordPaintMode === 'paint';
+  setRecordRowPainted(kind, id, paint);
+  row.classList.toggle('record-painted', paint);
+  showToast(paint ? '해당 행을 연보라색으로 표시했습니다.' : '해당 행의 색상을 원래대로 되돌렸습니다.');
+}
+
 function renderLogs() {
   const tbody = document.getElementById('logTableBody');
   const filterValue = document.getElementById('logDateFilter')?.value || '';
@@ -2680,7 +2769,7 @@ function renderLogs() {
   const ordered = [...filtered].reverse();
   const disAttr = equipLockOn ? ' disabled' : '';
   tbody.innerHTML = ordered.map(item => `
-    <tr>
+    <tr data-record-kind="log" data-record-id="${item.id}" class="${isRecordRowPainted('log', item.id) ? 'record-painted' : ''}" onclick="handleRecordRowPaint(event, 'log', ${item.id})">
       <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="일지 선택" style="width:16px;height:16px;"></td>
       <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateLogCell(${item.id},'date',formatMonthDay(this.value)); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:54px; text-align:center;" value="${escapeHtml(item.client)}" onchange="updateLogCell(${item.id},'client',this.value)"></td>
@@ -3599,7 +3688,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
   const ordered = orderDefectEntriesForDisplay(list);
   const disAttr = equipLockOn ? ' disabled' : '';
   tbody.innerHTML = ordered.map(item => `
-    <tr>
+    <tr data-record-kind="defect" data-record-id="${item.id}" class="${isRecordRowPainted('defect', item.id) ? 'record-painted' : ''}" onclick="handleRecordRowPaint(event, 'defect', ${item.id})">
       <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="부적합 선택" style="width:16px;height:16px;"></td>
       <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateDefectCell(${item.id},'date',formatMonthDay(this.value)); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:105px;" value="${escapeHtml(item.model)}" onchange="updateDefectCell(${item.id},'model',this.value)"></td>
