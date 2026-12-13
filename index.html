@@ -1250,6 +1250,7 @@
         <span class="card-title">📋 KCC 부적합 기록 표 (<span id="kccDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
           <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('KCC')">☑️ 선택 복사</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="startDefectFollowup('KCC')">➕ 선택 항목 후속 조치 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('KCC')">📊 KCC 엑셀 복사</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('KCC')">🗑️ KCC 비우기</button>
         </div>
@@ -1303,6 +1304,7 @@
         <span class="card-title">📋 대덕 부적합 기록 표 (<span id="ddeDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
           <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('DDE')">☑️ 선택 복사</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="startDefectFollowup('DDE')">➕ 선택 항목 후속 조치 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('DDE')">📊 대덕 엑셀 복사</button>
           <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('DDE')">🗑️ 대덕 비우기</button>
         </div>
@@ -3484,6 +3486,101 @@ function renderSelectOptions(options, currentVal, onChangeCode, styleStr = '', l
   return `<select class="cell-input"${disAttr} style="${styleStr}" onchange="${onChangeCode}">${optsHtml}</select>`;
 }
 
+// 저장된 부적합 행을 기준으로 후속 조치 기록을 추가한다.
+function startDefectFollowup(group) {
+  const tbodyId = group === 'KCC' ? 'kccDefectTableBody' : 'ddeDefectTableBody';
+  const ids = getSelectedIds(tbodyId);
+  if (ids.length !== 1) {
+    showToast('후속 조치를 추가할 부적합 기록을 한 건만 선택해 주세요.');
+    return;
+  }
+  const source = defectEntries.find(x => Number(x.id) === Number(ids[0]));
+  if (!source) {
+    showToast('선택한 부적합 기록을 찾을 수 없습니다.');
+    return;
+  }
+  const tbody = document.getElementById(tbodyId);
+  const card = tbody && tbody.closest('.card');
+  if (!card) return;
+  const old = document.getElementById('defectFollowupPanel');
+  if (old) old.remove();
+
+  const panel = document.createElement('div');
+  panel.id = 'defectFollowupPanel';
+  panel.style.cssText = 'margin:10px 0;padding:12px;border:1px solid var(--primary);border-radius:12px;background:var(--surface-sub);';
+  panel.innerHTML = `
+    <div style="font-weight:800;margin-bottom:6px;">➕ 기존 기록의 후속 조치 추가</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${escapeHtml(source.lot || '로트번호 없음')} / ${escapeHtml(source.model || '')}의 공통 정보를 복사합니다. 불량유형·조치유무·조치내용만 새로 입력하세요.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;">
+      <div class="form-group" style="margin:0;"><label>불량유형</label><input id="followupDefectType" type="text" list="defectTypeList" placeholder="불량유형 입력"></div>
+      <div class="form-group" style="margin:0;"><label>조치유무</label><select id="followupActionDone"><option value="조치" selected>조치</option><option value="재조치">재조치</option><option value="정상">정상</option></select></div>
+      <div class="form-group" style="margin:0;grid-column:1/-1;"><label>조치내용</label><input id="followupActionDetail" type="text" placeholder="새 조치내용 입력"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary" onclick="saveDefectFollowup(${Number(source.id)})">💾 후속 조치 저장</button>
+      <button type="button" class="btn btn-secondary" onclick="document.getElementById('defectFollowupPanel')?.remove()">취소</button>
+    </div>`;
+  const header = card.querySelector('.card-header');
+  if (header && header.nextSibling) card.insertBefore(panel, header.nextSibling);
+  else card.appendChild(panel);
+  document.getElementById('followupDefectType')?.focus();
+  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function saveDefectFollowup(sourceId) {
+  const source = defectEntries.find(x => Number(x.id) === Number(sourceId));
+  if (!source) { showToast('원본 부적합 기록을 찾을 수 없습니다.'); return; }
+  const defectType = String(document.getElementById('followupDefectType')?.value || '').trim();
+  const actionDone = String(document.getElementById('followupActionDone')?.value || '조치');
+  const actionDetail = String(document.getElementById('followupActionDetail')?.value || '').trim();
+  if (!defectType) { showToast('새 불량유형을 입력해 주세요.'); return; }
+  if (!actionDetail) { showToast('새 조치내용을 입력해 주세요.'); return; }
+  addCustomDefectType(defectType);
+  const newId = Math.max(Date.now(), ...defectEntries.map(x => Number(x.id) || 0)) + 1;
+  const followup = {
+    ...source,
+    id: newId,
+    defectType,
+    actionDone,
+    actionDetail,
+    followUpOf: Number(source.id)
+  };
+  defectEntries.unshift(followup);
+  recordHandoverPinWatch(followup);
+  localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
+  const panel = document.getElementById('defectFollowupPanel');
+  if (panel) panel.remove();
+  renderDefects();
+  showToast('기존 공통정보를 복사한 후속 조치가 새 기록으로 저장되었습니다.');
+}
+
+function orderDefectEntriesForDisplay(list) {
+  const originalOrder = [...list].reverse();
+  const byParent = new Map();
+  const ids = new Set(list.map(x => Number(x.id)));
+  for (const item of originalOrder) {
+    if (item.followUpOf && ids.has(Number(item.followUpOf))) {
+      const key = Number(item.followUpOf);
+      if (!byParent.has(key)) byParent.set(key, []);
+      byParent.get(key).push(item);
+    }
+  }
+  const output = [];
+  const visited = new Set();
+  const append = item => {
+    const id = Number(item.id);
+    if (visited.has(id)) return;
+    visited.add(id);
+    output.push(item);
+    for (const child of (byParent.get(id) || [])) append(child);
+  };
+  for (const item of originalOrder) {
+    if (!item.followUpOf || !ids.has(Number(item.followUpOf))) append(item);
+  }
+  for (const item of originalOrder) append(item);
+  return output;
+}
+
 function renderClientDefectTable(group, countId, tbodyId) {
   const list = getEntriesByGroup(group);
   const label = getDefectGroupLabel(group);
@@ -3497,7 +3594,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
     return;
   }
 
-  const ordered = [...list].reverse();
+  const ordered = orderDefectEntriesForDisplay(list);
   const disAttr = equipLockOn ? ' disabled' : '';
   tbody.innerHTML = ordered.map(item => `
     <tr>
