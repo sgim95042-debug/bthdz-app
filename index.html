@@ -3622,7 +3622,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
       })()}</td>
       <td><input class="cell-input"${disAttr} style="width:72px; text-align:center;" value="${escapeHtml(item.lastWorker)}" onchange="updateDefectCell(${item.id},'lastWorker',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.stripSame)}" onchange="updateDefectCell(${item.id},'stripSame',this.value)"></td>
-      <td><input class="cell-input${String(item.defectType || '').trim() !== '정상' && !String(item.receiver || '').trim() ? ' receiver-missing' : ''}"${disAttr} style="width:72px; text-align:center;" value="${escapeHtml(item.receiver)}" onchange="updateDefectCell(${item.id},'receiver',this.value); renderDefects();"></td>
+      <td><input class="cell-input${String(item.defectType || '').trim() !== '정상' && !['확인','보고'].includes(String(item.actionDone || '').trim()) && !String(item.receiver || '').trim() ? ' receiver-missing' : ''}"${disAttr} style="width:72px; text-align:center;" value="${escapeHtml(item.receiver)}" onchange="updateDefectCell(${item.id},'receiver',this.value); renderDefects();"></td>
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.loadCnt)}" onchange="updateDefectCell(${item.id},'loadCnt',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.freq)}" onchange="updateDefectCell(${item.id},'freq',this.value)"></td>
       <td>${renderSelectOptions(['정상','확인','보고','조치','재조치'], item.actionDone, `updateDefectCell(${item.id},'actionDone',this.value); renderDefects();`, 'width:70px;')}</td>
