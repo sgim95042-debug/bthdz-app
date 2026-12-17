@@ -897,6 +897,59 @@ html:has(#iosPanel[open]){overflow:hidden}
 #iosPanel .days button.on,#iosPanel button.ok{background:#0876eb;color:white;font-weight:650}
 #iosPanel .clock{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;font-size:24px}
 #iosPanel .clock input{width:90px;font-size:30px;text-align:center}
+</style><style>#page-equip #eqTools{display:grid;gap:8px;padding:9px;background:var(--bar);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);top:var(--headH,57px);z-index:95}
+#eqRooms,#eqCounts,#eqOps{display:grid;gap:5px;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
+#eqRooms{background:var(--soft);padding:3px;border-radius:13px}
+#eqTools button{font-size:12px;font-weight:700;border-radius:10px;cursor:pointer;margin:0;padding:5px 0;min-height:32px;white-space:nowrap}
+#eqRooms button{background:none;border:0;color:var(--muted)}
+#eqRooms button.active{background:var(--card);color:var(--pick);box-shadow:0 1px 4px #12163415}
+#eqCounts{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#eqCounts button{border:0;font-size:11px;padding:5px 0;line-height:1.3;transform:none}
+#eqCounts button.selected{outline:2px solid var(--pick);outline-offset:2px}
+#eqCounts b{display:block;font-size:17px;font-weight:750}
+#eqOps{grid-template-columns:1.2fr 1.25fr 1.1fr 1fr}
+#eqOps button{font-size:11px}
+#eqFocus[aria-pressed=true]{background:#db3242;color:white}
+#eqUndo:disabled{opacity:.42}
+#eqInfo{margin:10px 2px 12px;font-size:12px;color:var(--muted);line-height:1.6}
+#eqInfo strong{color:var(--text)}
+#page-equip .room-grid{gap:4px}
+#page-equip .card-header{align-items:center}
+#page-equip .card-title{font-size:14px}
+.eqProgress{font-size:11px;font-weight:700;color:var(--pick);padding:5px 9px;background:var(--tint);border-radius:18px}
+#page-equip .eq-cell{height:32px;border-radius:6px}
+#page-equip [data-eqid]{grid-template-columns:1.15fr 1fr;touch-action:manipulation}
+#page-equip .eq-name,#page-equip .eq-stat{min-width:0;padding:0}
+@media(max-width:520px){
+#page-equip .room-grid{gap:3px}
+#page-equip .card{padding-inline:8px}
+#page-equip [data-eqid]{grid-template-columns:1fr 1.1fr}
+#page-equip .eq-name{font-size:clamp(9px,2.6vw,11px)}
+#page-equip .eq-stat{font-size:clamp(8px,2.27vw,10px);white-space:normal;line-height:1.2;text-align:center;letter-spacing:-.45px}
+#page-equip .eq-stat.st-초물대기{word-break:keep-all}
+}
+
+
+
+
+
+#page-equip.focusMissing [data-eqid]:not(.missing){opacity:.38}
+#page-equip.focusMissing .missing{border:1.5px solid #ff4557;background:#ff45570c}
+#page-equip.focusMissing .missing .eq-stat:after{content:"못봄";color:#e93f50}
+#page-equip .eq-cell.empty-slot{opacity:.38}
+
+
+
+
+
+
+
+
+
+@media(max-width:359px){#eqTools #eqCounts button{font-size:10px}#eqTools #eqOps button{font-size:10px}#page-equip .card{padding:9px}}
+@media(max-height:500px){#page-equip #eqTools{position:static}}
+@media(min-width:640px){#eqCounts button b{display:inline;margin-left:6px}#page-equip .eq-name,#page-equip .eq-stat{font-size:12px}#page-equip .eq-cell{height:36px}}
+#eqOps button{justify-content:center}#page-equip .card-header .card-title{flex:1;min-width:0;overflow-wrap:anywhere}#eqTools button:disabled{cursor:default}
 </style></head>
 <body>
 
@@ -939,6 +992,7 @@ html:has(#iosPanel[open]){overflow:hidden}
     <button type="button" id="pinCancelBtn" class="pin-cancel-btn" onclick="cancelPinAction()">취소</button>
   </div>
 </div>
+
 
 <div id="appContent" class="locked">
   <header class="app-header">
@@ -1481,21 +1535,16 @@ html:has(#iosPanel[open]){overflow:hidden}
 
   <!-- 3. 설비현황 탭 -->
   <div id="page-equip" class="page">
-    <div class="brush-bar">
-      <button type="button" id="equipLockBtn" class="brush-btn lock-toggle-btn" onclick="toggleEquipLock()" style="background:#e2e8f0; color:#0f172a; border-color:#64748b;">🔓 방지 OFF</button>
-      <button type="button" class="brush-btn st-본설비 selected" data-brush="본설비" onclick="selectBrush('본설비', this)">본설비</button>
-      <button type="button" class="brush-btn st-비가동" data-brush="비가동" onclick="selectBrush('비가동', this)">비가동</button>
-      <button type="button" class="brush-btn st-재검" data-brush="재검" onclick="selectBrush('재검', this)">재검</button>
-      <button type="button" class="brush-btn st-초물대기" data-brush="초물대기" onclick="selectBrush('초물대기', this)">초물대기</button>
-      <button type="button" class="brush-btn st-마감" data-brush="마감" onclick="selectBrush('마감', this)">마감</button>
-      <button type="button" class="brush-btn" data-brush="" onclick="selectBrush('', this)">⬜ 빈칸(못봄)</button>
-      <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="requestResetEquip()">🗑️ 설비 초기화</button>
-    </div>
-
+<div class="brush-bar" id="eqTools">
+<div id="eqRooms"><button data-room="0" onclick="eqJump(0)">전체</button><button data-room="3" onclick="eqJump(3)">3룸</button><button data-room="2" onclick="eqJump(2)">2룸</button><button data-room="1" onclick="eqJump(1)">1룸</button><button data-room="4" onclick="eqJump(4)">4룸</button></div>
+<div id="eqCounts">      <button type="button" class="brush-btn st-본설비 selected" data-brush="본설비" onclick="selectBrush('본설비', this)">본설비<b>0</b></button>      <button type="button" class="brush-btn st-비가동" data-brush="비가동" onclick="selectBrush('비가동', this)">비가동<b>0</b></button>      <button type="button" class="brush-btn st-재검" data-brush="재검" onclick="selectBrush('재검', this)">재검<b>0</b></button>      <button type="button" class="brush-btn st-초물대기" data-brush="초물대기" onclick="selectBrush('초물대기', this)">초물대기<b>0</b></button>      <button type="button" class="brush-btn st-마감" data-brush="마감" onclick="selectBrush('마감', this)">마감<b>0</b></button>      <button type="button" class="brush-btn" data-brush="" onclick="selectBrush('', this)">못봄<b>0</b></button></div>
+<div id="eqOps">      <button type="button" id="equipLockBtn" class="brush-btn lock-toggle-btn" onclick="toggleEquipLock()" style="background:#e2e8f0; color:#0f172a; border-color:#64748b;">🔓 방지 OFF</button><button class="btn" id="eqFocus" aria-pressed="false" onclick="eqHighlight()">못봄 강조</button><button class="btn" id="eqUndo" onclick="eqUndoLast()">↶ 실행 취소</button><button class="btn btn-danger" onclick="requestResetEquip()">초기화</button></div>
+</div>
+<div id="eqInfo"><strong id="eqTotal"></strong><br>상태 선택 후 호기를 눌러 변경</div>
     <div class="card">
       <div class="card-header">
         <span class="card-title">3룸 (3-1~3-9 / 2-38~2-49 / 2-59~2-69)</span>
-        <span style="font-size:11px; color:var(--muted);">빈칸 = 인수인계 못봄</span>
+        
       </div>
       <div id="grid-room3" class="room-grid" style="grid-template-columns: repeat(5, 1fr);"></div>
     </div>
@@ -1509,7 +1558,7 @@ html:has(#iosPanel[open]){overflow:hidden}
 
     <div class="card">
       <div class="card-header">
-        <span class="card-title">1룸 (1-3~1-22)</span>
+        <span class="card-title">1룸</span>
       </div>
       <div id="grid-room1" class="room-grid" style="grid-template-columns: repeat(3, 1fr);"></div>
     </div>
@@ -1598,7 +1647,6 @@ const ROOM_LAYOUTS = {
   '1룸': {
     cols: 3,
     rows: [
-      ['BLOCKED', null,   null],
       ['1-19',    '1-11', '1-3'],
       ['1-20',    '1-12', '1-4'],
       ['1-21',    '1-13', '1-5'],
@@ -1642,7 +1690,7 @@ function updateEquipLockUI() {
 function setEquipLockState(targetOn, toastMsg = '') {
   equipLockOn = Boolean(targetOn);
   triggerHaptic(equipLockOn ? [20, 30, 20] : 16);
-  updateEquipLockUI();
+  updateEquipLockUI();eqUpdate();
   renderLogs();
   renderDefects();
   if (toastMsg) {
@@ -1852,7 +1900,7 @@ function switchTab(tab, btn, preserveLogForm = false) {
     b.classList.toggle('active', b.dataset.recordView === tab);
     b.setAttribute('aria-selected', b.dataset.recordView === tab ? 'true' : 'false');
   });
-  if (tab === 'equip') renderAllEquipGrids();
+  if (tab === 'equip') {renderAllEquipGrids();eqJump(0);}
   if (tab === 'handover') renderHandover();
   if (tab === 'log') { if (!preserveLogForm) resetLogEntryForm(); }
   if (tab === 'defect') renderDefects();
@@ -1899,6 +1947,7 @@ function unlockApp() {
 }
 
 function lockNow() {
+
   if (!hasSavedPin()) {
     pinMode = 'SETUP_1';
     pinFirstEntry = '';
@@ -2101,7 +2150,7 @@ function executeResetLogs() {
 function requestResetEquip() {
   openConfirmModal(
     '🗑️ 설비 초기화',
-    '체크해 둔 설비현황만 초기화합니다. 작성된 일지는 그대로 유지됩니다. 계속하시겠습니까?',
+    '체크해 둔 설비 상태와 실행 취소 내역을 초기화합니다. 일지는 유지됩니다. 계속하시겠습니까?',
     () => {
       if (!hasSavedPin()) {
         executeResetEquip();
@@ -2117,6 +2166,7 @@ function requestResetEquip() {
 }
 
 function executeResetEquip() {
+  eqHistory=[];
   equipStatus = {};
   localStorage.removeItem('bbt_equip_status');
   renderAllEquipGrids();
@@ -2713,6 +2763,7 @@ function saveLogEntry() {
   }
 
   if (equip) {
+    eqHistory=eqHistory.filter(h=>h.id!==equip);
     equipStatus[equip] = '본설비';
     localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
   }
@@ -2874,11 +2925,113 @@ function copyAllLogsTSV() {
   copyText(lines.join('\n'), `전체 일지 ${ordered.length}건이 복사되었습니다! 엑셀 A열에 붙여넣으세요.`);
 }
 
+const eqEl=id=>document.getElementById(id);
+const eqRooms=['3룸','2룸','1룸','4룸'];
+const eqIds=r=>ROOM_LAYOUTS[r].rows.flat().filter(v=>v&&v!=='BLOCKED');
+const allMachines=[...new Set(eqRooms.flatMap(eqIds))];
+
+
+let eqHistory=[],eqFocusOn=false;
+const eqTool=eqEl('eqTools'),eqPage=eqEl('page-equip');
+const appHead=document.querySelector('.app-header');
+new ResizeObserver(()=>eqPage.style.setProperty('--headH',appHead.offsetHeight+'px')).observe(appHead);
+function eqJump(n){
+ const bar=eqTool.getBoundingClientRect();
+ const box=n?eqEl('grid-room'+n).closest('.card'):eqPage;
+ const offset=appHead.offsetHeight+(n&&getComputedStyle(eqTool).position==='sticky'?bar.height+10:0);
+ window.scrollTo({top:Math.max(0,scrollY+box.getBoundingClientRect().top-offset),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+}
+function eqTrack(){
+ if(!eqPage.classList.contains('active'))return;
+ const line=eqTool.getBoundingClientRect().bottom+18;
+ let n=0;
+ for(const r of eqRooms)if(eqEl('grid-room'+r[0]).closest('.card').getBoundingClientRect().top<=line)n=+r[0];
+ if(scrollY+innerHeight>=document.documentElement.scrollHeight-2&&scrollY>0)n=4;
+ for(const b of eqEl('eqRooms').children)b.classList.toggle('active',+b.dataset.room===n);
+}
+window.addEventListener('scroll',eqTrack,{passive:true});
+function eqUpdate(){
+ const missing=allMachines.filter(x=>!equipStatus[x]).length;
+ for(const b of eqEl('eqCounts').children){
+ const st=b.dataset.brush;
+ b.querySelector('b').textContent=allMachines.filter(x=>(equipStatus[x]||'')===st).length;
+ b.setAttribute('aria-pressed',String(currentBrush===st));
+ }
+ eqEl('eqTotal').textContent='전체 '+allMachines.length+'대 · 확인 '+(allMachines.length-missing)+'대 · 못봄 '+missing+'대';
+ for(const r of eqRooms){
+ const ids=eqIds(r),box=eqEl('grid-room'+r[0]).closest('.card');
+ let p=box.querySelector('.eqProgress');
+ if(!p){p=document.createElement('span');p.className='eqProgress';box.querySelector('.card-header').append(p)}
+ p.textContent='확인 '+ids.filter(x=>equipStatus[x]).length+' / '+ids.length;
+ }
+ eqEl('eqUndo').disabled=!eqHistory.length||equipLockOn;
+ eqEl('eqUndo').title=eqHistory.length?'직전 작업 취소 · '+eqHistory.at(-1).id:'취소할 작업 없음';
+ eqTrack();
+}
+function eqHighlight(){
+ eqFocusOn=!eqFocusOn;eqPage.classList.toggle('focusMissing',eqFocusOn);
+ eqEl('eqFocus').setAttribute('aria-pressed',String(eqFocusOn));
+ eqEl('eqFocus').textContent=eqFocusOn?'강조 해제':'못봄 강조';
+}
+function eqChange(id,value,undo=false){
+ if(equipLockOn){showToast('방지 OFF 후 변경할 수 있어요.');return false}
+ const obj=equipStatus,old=obj[id]||'';
+ if(old===value)return true;
+ const next={...obj};
+ if(value)next[id]=value;else delete next[id];
+ try{localStorage.setItem('bbt_equip_status',JSON.stringify(next))}
+ catch{showToast('저장 실패 · 기기 저장 공간을 확인하세요.');return false}
+ equipStatus=next;
+ if(undo)eqHistory.pop();else{eqHistory.push({id,old});if(eqHistory.length>50)eqHistory.shift()}
+ renderAllEquipGrids();return true;
+}
+function eqUndoLast(){
+ const h=eqHistory.at(-1);
+ if(h&&eqChange(h.id,h.old,true))showToast(h.id+' · '+((h.old||'못봄'))+' 복원');
+}
+eqPage.addEventListener('keydown',e=>{const c=e.target.closest('[data-eqid]');if(c&&['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)toggleEquipStatus(c.dataset.eqid)}});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function selectBrush(brush, btn) {
   triggerHaptic(14);
   currentBrush = brush;
   document.querySelectorAll('.brush-btn').forEach(b => b.classList.remove('selected'));
-  btn.classList.add('selected');
+  btn.classList.add('selected');eqUpdate();
 }
 
 function toggleEquipStatus(eqId) {
@@ -2890,10 +3043,7 @@ function toggleEquipStatus(eqId) {
   triggerHaptic(18);
   const selectedStatus = currentBrush || '';
   const nextStatus = selectedStatus && equipStatus[eqId] === selectedStatus ? '' : selectedStatus;
-  if (nextStatus) equipStatus[eqId] = nextStatus;
-  else delete equipStatus[eqId];
-  localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
-  renderAllEquipGrids();
+  eqChange(eqId,nextStatus);
 }
 
 function renderRoomGrid(roomName, containerId) {
@@ -2910,9 +3060,9 @@ function renderRoomGrid(roomName, containerId) {
         const st = equipStatus[cell] || '';
         const stClass = st ? `st-${st}` : '';
         html += `
-          <div class="eq-cell" onclick="toggleEquipStatus('${cell}')">
+          <div class="eq-cell ${!st?'missing':''}" data-eqid="${cell}" tabindex="0" role="button" aria-label="${cell} ${st||'못봄'}" onclick="toggleEquipStatus('${cell}')">
             <div class="eq-name">${cell}</div>
-            <div class="eq-stat ${stClass}">${st}</div>
+            <div class="eq-stat ${stClass}">${st==='초물대기'?'초물<wbr>대기':st}</div>
           </div>
         `;
       }
@@ -2925,7 +3075,7 @@ function renderAllEquipGrids() {
   renderRoomGrid('3룸', 'grid-room3');
   renderRoomGrid('2룸', 'grid-room2');
   renderRoomGrid('1룸', 'grid-room1');
-  renderRoomGrid('4룸', 'grid-room4');
+  renderRoomGrid('4룸', 'grid-room4');eqUpdate();
 }
 
 function naturalEquipSort(a, b) {
@@ -3006,6 +3156,7 @@ function getRoomHandoverText(roomName) {
   });
   sortPinItems(pinDentItems);
   sortPinItems(pinMarkItems);
+
 
   return `${roomName}>
 비가동 : ${downList.length ? downList.join(' ') : 'X'}
@@ -3124,6 +3275,7 @@ function requestResetHandoverWatch() {
 }
 
 function executeResetHandoverWatch() {
+  eqHistory=[];
   handoverClearedAt = Date.now();
   localStorage.setItem('bbt_handover_cleared_at', String(handoverClearedAt));
   handoverPinWatchlist = [];
