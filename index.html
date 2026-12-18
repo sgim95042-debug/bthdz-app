@@ -1079,7 +1079,9 @@ html:has(#iosPanel[open]){overflow:hidden}
       <div class="form-grid">
         <div class="form-group">
           <label>일자</label>
-          <input type="date" id="logDate" onchange="handleLogDateChange(this.value)">
+          <input type="date" id="logDate" required onchange="setSharedWorkDate(this.value)">
+          <button type="button" class="btn btn-sm" onclick="startTodayWorkDate()" style="margin-top:4px;">새 작업일 · 오늘</button>
+          <small style="color:var(--muted);">처음 작성한 작업일을 자정 후에도 유지합니다.</small>
         </div>
         <div class="form-group">
           <label>확인시간</label>
@@ -1257,7 +1259,8 @@ html:has(#iosPanel[open]){overflow:hidden}
         </div>
         <div class="form-group">
           <label>일자</label>
-          <input type="date" id="defDate">
+          <input type="date" id="defDate" required onchange="setSharedWorkDate(this.value)">
+          <button type="button" class="btn btn-sm" onclick="startTodayWorkDate()" style="margin-top:4px;">새 작업일 · 오늘</button>
         </div>
         <div class="form-group" style="grid-column: span 2;">
           <label>근무조 / 확인자</label>
@@ -1878,8 +1881,8 @@ function resetLogEntryForm() {
   set('logRoom', '3');
   set('logShift', 'A');
   set('logChecker', '김소연');
-  set('logDate', getTodayIsoDate());
-  setNowTime();
+  set('logDate', getSharedWorkDate());
+  setNowTime(false);
   const form = document.getElementById('logFormBody');
   if (form) form.style.display = '';
 }
@@ -1903,7 +1906,7 @@ function switchTab(tab, btn, preserveLogForm = false) {
   if (tab === 'equip') {renderAllEquipGrids();eqJump(0);}
   if (tab === 'handover') renderHandover();
   if (tab === 'log') { if (!preserveLogForm) resetLogEntryForm(); }
-  if (tab === 'defect') renderDefects();
+  if (tab === 'defect') { refreshWorkDateFields(); renderDefects(); }
   if (tab === 'records') { renderLogs(); renderDefects(); showRecordTable('log'); }
 }
 
@@ -2138,10 +2141,10 @@ function requestResetLogs() {
 function executeResetLogs() {
   logEntries = [];
   localStorage.removeItem('bbt_log_entries');
-  localStorage.removeItem(LOG_ANCHOR_DATE_KEY);
-  const freshToday = syncLogAnchorDate(true);
-  const logDateEl = document.getElementById('logDate');
-  if (logDateEl) logDateEl.value = freshToday;
+  localStorage.removeItem(WORK_DATE_KEY);
+  sharedWorkDate = '';
+  linkedDefectDate = '';
+  refreshWorkDateFields();
   renderLogs();
   unlockApp();
   showToast('일지가 초기화되었습니다. (설비현황 유지됨)');
@@ -2615,44 +2618,79 @@ function moveToLog(client, model, lot) {
   setEquipLockState(false, '일지로 이동하면서 방지 OFF로 전환되었습니다.');
 }
 
-const LOG_ANCHOR_DATE_KEY = 'bbt_log_anchor_date';
+const WORK_DATE_KEY = 'bbt_shared_work_date_v2';
+let sharedWorkDate = localStorage.getItem(WORK_DATE_KEY) || '';
+let linkedDefectDate = '';
 
-function getTodayIsoDate() {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
+function getTodayIsoDate(now = new Date()) {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((part, i) => String(part).padStart(i === 0 ? 4 : 2, '0')).join('-');
 }
 
-function syncLogAnchorDate(forceToday = false) {
-  let anchor = localStorage.getItem(LOG_ANCHOR_DATE_KEY) || '';
-  if (forceToday || !anchor) {
-    anchor = getTodayIsoDate();
-    localStorage.setItem(LOG_ANCHOR_DATE_KEY, anchor);
+function validWorkDate(value) {
+  const iso = String(value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const date = new Date(iso + 'T12:00:00');
+  return Number.isFinite(date.getTime()) && getTodayIsoDate(date) === iso ? iso : '';
+}
+
+function getSharedWorkDate() {
+  return validWorkDate(sharedWorkDate) || getTodayIsoDate();
+}
+
+function refreshWorkDateFields() {
+  const date = getSharedWorkDate();
+  const log = document.getElementById('logDate');
+  const defect = document.getElementById('defDate');
+  if (log) log.value = date;
+  if (defect) defect.value = linkedDefectDate || date;
+}
+
+function setSharedWorkDate(value) {
+  const iso = validWorkDate(value);
+  if (iso) {
+    sharedWorkDate = iso;
+    linkedDefectDate = '';
+    localStorage.setItem(WORK_DATE_KEY, iso);
   }
-  return anchor;
+  refreshWorkDateFields();
 }
 
-function handleLogDateChange(val) {
-  const s = String(val || '').trim();
-  if (s) {
-    localStorage.setItem(LOG_ANCHOR_DATE_KEY, s);
+function lockSharedWorkDate() {
+  if (!validWorkDate(sharedWorkDate)) {
+    sharedWorkDate = getTodayIsoDate();
+    localStorage.setItem(WORK_DATE_KEY, sharedWorkDate);
   }
+  refreshWorkDateFields();
+  return sharedWorkDate;
 }
 
-function setNowTime() {
+function startTodayWorkDate() {
+  setSharedWorkDate(getTodayIsoDate());
+  showToast('새 작업일을 오늘로 설정했어요.');
+}
+
+// Keep the full work date internally while preserving the M/D records and export format.
+function workDateFromRecord(record) {
+  const date = validWorkDate(record.dateIso) || validWorkDate(record.date);
+  if (date) return date;
+  const monthDay = formatMonthDay(record.date);
+  if (!/^\d{2}\/\d{2}$/.test(monthDay)) return '';
+  const reference = new Date(Number(record.id) || Date.now());
+  const year = reference.getFullYear();
+  return [year, year - 1, year + 1]
+    .map(y => validWorkDate(y + '-' + monthDay.replace('/', '-')))
+    .filter(Boolean)
+    .sort((a, b) => Math.abs(new Date(a + 'T12:00:00') - reference) - Math.abs(new Date(b + 'T12:00:00') - reference))[0] || '';
+}
+
+function setNowTime(lockDate = true) {
+  if (lockDate) lockSharedWorkDate();
+  else refreshWorkDateFields();
   const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
   const hh = String(now.getHours()).padStart(2, '0');
   const min = String(now.getMinutes()).padStart(2, '0');
-  const anchorDate = syncLogAnchorDate(false);
-  if (!document.getElementById('logDate').value) {
-    document.getElementById('logDate').value = anchorDate || `${yyyy}-${mm}-${dd}`;
-  }
-  document.getElementById('logTime').value = `${hh}:${min}`;
+  document.getElementById('logTime').value = hh + ':' + min;
 }
 
 function autoFillModelByLot(val) {
@@ -2706,11 +2744,6 @@ function clearLogDateFilter() {
 }
 
 function saveLogEntry() {
-  const rawDateInput = document.getElementById('logDate').value || syncLogAnchorDate(false);
-  if (rawDateInput) {
-    localStorage.setItem(LOG_ANCHOR_DATE_KEY, rawDateInput);
-  }
-  const dateVal = formatMonthDay(rawDateInput);
   const client = document.getElementById('logClient').value.trim();
   const model = document.getElementById('logModel').value.trim();
   const rawLotInput = document.getElementById('logLot').value.trim();
@@ -2734,9 +2767,11 @@ function saveLogEntry() {
     return;
   }
 
+  const dateIso = lockSharedWorkDate();
   logEntries.unshift({
     id: Date.now(),
-    date: dateVal,
+    date: formatMonthDay(dateIso),
+    dateIso,
     client,
     model,
     lot,
@@ -2808,7 +2843,15 @@ function updateLogCell(id, field, value) {
   }
   const target = logEntries.find(x => x.id === id);
   if (!target) return;
-  target[field] = value;
+  if (field === 'date') {
+    const previous = workDateFromRecord(target);
+    const fixedDate = validWorkDate(value) || (previous && validWorkDate(previous.slice(0, 4) + '-' + formatMonthDay(value).replace('/', '-')));
+    if (fixedDate) target.dateIso = fixedDate;
+    else delete target.dateIso;
+    target.date = formatMonthDay(value);
+  } else {
+    target[field] = value;
+  }
   recordHandoverPinWatch(target);
   if (field === 'equip' && value.trim()) {
     const eqUp = value.trim().toUpperCase();
@@ -2843,7 +2886,7 @@ function renderLogs() {
   tbody.innerHTML = ordered.map(item => `
     <tr data-record-kind="log" data-record-id="${item.id}">
       <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="일지 선택" style="width:16px;height:16px;"></td>
-      <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateLogCell(${item.id},'date',formatMonthDay(this.value)); this.value=formatMonthDay(this.value);"></td>
+      <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateLogCell(${item.id},'date',this.value); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:54px; text-align:center;" value="${escapeHtml(item.client)}" onchange="updateLogCell(${item.id},'client',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:110px;" value="${escapeHtml(item.model)}" onchange="updateLogCell(${item.id},'model',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:130px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateLogCell(${item.id},'lot',this.value)"></td>
@@ -3307,17 +3350,14 @@ function getDefectGroupLabel(group) {
   return group === 'DDE' ? '대덕' : 'KCC';
 }
 
-function setDefectNowTime() {
+function setDefectNowTime(lockDate = true) {
+  if (lockDate && !linkedDefectDate) lockSharedWorkDate();
+  else refreshWorkDateFields();
   const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
   const hh = String(now.getHours()).padStart(2, '0');
   const min = String(now.getMinutes()).padStart(2, '0');
-  const dateEl = document.getElementById('defDate');
   const foundEl = document.getElementById('defFoundTime');
-  if (dateEl && !dateEl.value) dateEl.value = `${yyyy}-${mm}-${dd}`;
-  if (foundEl) foundEl.value = `${hh}:${min}`;
+  if (foundEl) foundEl.value = hh + ':' + min;
 }
 
 function autoFillDefectModelByLot(val) {
@@ -3411,7 +3451,8 @@ function applyLogEntryToDefectForm(entry) {
   const grp = resolveDefectGroup(entry.client, entry.lot, entry.model);
   const targetSel = document.getElementById('defTargetClient');
   if (targetSel) targetSel.value = grp;
-  if (entry.date) document.getElementById('defDate').value = entry.date;
+  linkedDefectDate = workDateFromRecord(entry);
+  refreshWorkDateFields();
   if (entry.model) document.getElementById('defModel').value = entry.model;
   if (entry.lot) document.getElementById('defLot').value = entry.lot;
   const defTypeEl = document.getElementById('defType');
@@ -3439,11 +3480,6 @@ function applyLogEntryToDefectForm(entry) {
   }
   const logTimeFormatted = formatTime24(entry.time);
   const foundEl = document.getElementById('defFoundTime');
-  const dateEl = document.getElementById('defDate');
-  if (dateEl && !dateEl.value) {
-    const now = new Date();
-    dateEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  }
   if (foundEl) {
     if (logTimeFormatted) {
       foundEl.value = logTimeFormatted;
@@ -3494,7 +3530,6 @@ function syncSameLotDefectFoundTime(lotVal, groupVal, foundTimeVal) {
 
 function saveDefectEntry() {
   const targetSel = document.getElementById('defTargetClient');
-  const dateVal = formatMonthDay(document.getElementById('defDate').value);
   const model = document.getElementById('defModel').value.trim();
   const rawLot = document.getElementById('defLot').value.trim();
   const clientGroup = resolveDefectGroup(targetSel ? targetSel.value : '', rawLot, model);
@@ -3542,10 +3577,12 @@ function saveDefectEntry() {
     return;
   }
 
+  const dateIso = linkedDefectDate || lockSharedWorkDate();
   const newDefectItem = {
     id: Date.now(),
     clientGroup,
-    date: dateVal,
+    date: formatMonthDay(dateIso),
+    dateIso,
     model,
     lot,
     defectType,
@@ -3593,6 +3630,8 @@ function saveDefectEntry() {
   document.getElementById('defActionDetail').value = '';
   document.getElementById('defNote').value = '';
   document.getElementById('defJigPhoto').value = '';
+  linkedDefectDate = '';
+  refreshWorkDateFields();
 
   renderDefects();
   showToast(`${getDefectGroupLabel(clientGroup)} 부적합 내역이 저장되었습니다.`);
@@ -3609,7 +3648,15 @@ function updateDefectCell(id, field, value) {
   }
   const target = defectEntries.find(x => x.id === id);
   if (!target) return;
-  target[field] = value;
+  if (field === 'date') {
+    const previous = workDateFromRecord(target);
+    const fixedDate = validWorkDate(value) || (previous && validWorkDate(previous.slice(0, 4) + '-' + formatMonthDay(value).replace('/', '-')));
+    if (fixedDate) target.dateIso = fixedDate;
+    else delete target.dateIso;
+    target.date = formatMonthDay(value);
+  } else {
+    target[field] = value;
+  }
   if (field === 'defectType') {
     const defectType = String(value || '').trim();
     if (defectType === '정상') {
@@ -3863,7 +3910,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
   tbody.innerHTML = ordered.map(item => `
     <tr data-record-kind="defect" data-record-id="${item.id}">
       <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="부적합 선택" style="width:16px;height:16px;"></td>
-      <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateDefectCell(${item.id},'date',formatMonthDay(this.value)); this.value=formatMonthDay(this.value);"></td>
+      <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateDefectCell(${item.id},'date',this.value); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:105px;" value="${escapeHtml(item.model)}" onchange="updateDefectCell(${item.id},'model',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:128px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateDefectCell(${item.id},'lot',this.value)"></td>
       <td>${renderSelectOptions([...getAllDefectTypes(), '__ADD_CUSTOM__'], item.defectType, `handleTableDefectTypeChange(${item.id}, this)`, 'width:94px;', {'__ADD_CUSTOM__': '+ 직접 추가...'})}</td>
@@ -4003,7 +4050,15 @@ function startApp() {
   try { initRecordTablesTab(); showRecordTable('log'); } catch (e) {}
   initDarkMode();
   initPinGate();
-  try { setNowTime(); setDefectNowTime(); } catch (e) {}
+  try { setNowTime(false); setDefectNowTime(false); } catch (e) {}
+  // Entering a form only previews today. The first actual edit fixes the work date.
+  const onWorkDraftInput = event => {
+    const el = event.target;
+    if (!el || el.id === 'logDate' || el.id === 'defDate') return;
+    if (el.closest('#logFormBody') || (el.closest('#page-defect .form-grid') && !linkedDefectDate)) lockSharedWorkDate();
+  };
+  document.addEventListener('input', onWorkDraftInput);
+  document.addEventListener('change', onWorkDraftInput);
   try {
     if (savedGsheetUrl && document.getElementById('gsheetUrlInput')) {
       document.getElementById('gsheetUrlInput').value = savedGsheetUrl;
