@@ -1080,8 +1080,7 @@ html:has(#iosPanel[open]){overflow:hidden}
         <div class="form-group">
           <label>일자</label>
           <input type="date" id="logDate" required onchange="setSharedWorkDate(this.value)">
-          <button type="button" class="btn btn-sm" onclick="startTodayWorkDate()" style="margin-top:4px;">새 작업일 · 오늘</button>
-          <small style="color:var(--muted);">처음 작성한 작업일을 자정 후에도 유지합니다.</small>
+          <small style="color:var(--muted);">등록 후에는 기록표의 첫 일지 날짜를 따라가요.</small>
         </div>
         <div class="form-group">
           <label>확인시간</label>
@@ -1199,10 +1198,11 @@ html:has(#iosPanel[open]){overflow:hidden}
         <label for="logDateFilter" style="font-size:11px; color:var(--muted);">일자 조회</label>
         <input type="date" id="logDateFilter" onchange="renderLogs()" style="width:auto; min-width:145px; padding:6px; font-size:12px;">
         <button type="button" class="btn btn-sm" onclick="clearLogDateFilter()">전체 보기</button>
+        <button type="button" class="btn btn-sm" onclick="requestFirstLogDateSync()">첫 줄 날짜로 맞추기</button>
         <span id="logFilterMeta" style="font-size:11px; color:var(--muted);"></span>
       </div>
       <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
-        * 셀을 직접 눌러 수정할 수 있으며, [전체 일지 엑셀 복사]는 날짜 필터와 관계없이 전체 일지를 복사합니다.
+        * 전체 보기의 첫 일지 날짜를 바꾸면 저장된 일지·부적합의 날짜만 함께 바뀌어요. 전체 일지 엑셀 복사는 날짜 필터와 관계없이 복사합니다.
       </div>
       <div class="excel-table-wrap">
         <table class="excel-table">
@@ -1260,7 +1260,6 @@ html:has(#iosPanel[open]){overflow:hidden}
         <div class="form-group">
           <label>일자</label>
           <input type="date" id="defDate" required onchange="setSharedWorkDate(this.value)">
-          <button type="button" class="btn btn-sm" onclick="startTodayWorkDate()" style="margin-top:4px;">새 작업일 · 오늘</button>
         </div>
         <div class="form-group" style="grid-column: span 2;">
           <label>근무조 / 확인자</label>
@@ -2634,21 +2633,31 @@ function validWorkDate(value) {
   return Number.isFinite(date.getTime()) && getTodayIsoDate(date) === iso ? iso : '';
 }
 
+function firstLogRecord() {
+  return logEntries[logEntries.length - 1] || null;
+}
+
+function firstLogWorkDate() {
+  const first = firstLogRecord();
+  return first ? workDateFromRecord(first) : '';
+}
+
 function getSharedWorkDate() {
-  return validWorkDate(sharedWorkDate) || getTodayIsoDate();
+  return firstLogWorkDate() || validWorkDate(sharedWorkDate) || getTodayIsoDate();
 }
 
 function refreshWorkDateFields() {
   const date = getSharedWorkDate();
   const log = document.getElementById('logDate');
   const defect = document.getElementById('defDate');
-  if (log) log.value = date;
-  if (defect) defect.value = linkedDefectDate || date;
+  const firstDate = firstLogWorkDate();
+  if (log) { log.value = date; log.readOnly = !!firstDate; }
+  if (defect) { defect.value = firstDate || linkedDefectDate || date; defect.readOnly = !!firstDate; }
 }
 
 function setSharedWorkDate(value) {
   const iso = validWorkDate(value);
-  if (iso) {
+  if (iso && !firstLogWorkDate()) {
     sharedWorkDate = iso;
     linkedDefectDate = '';
     localStorage.setItem(WORK_DATE_KEY, iso);
@@ -2657,17 +2666,40 @@ function setSharedWorkDate(value) {
 }
 
 function lockSharedWorkDate() {
-  if (!validWorkDate(sharedWorkDate)) {
-    sharedWorkDate = getTodayIsoDate();
-    localStorage.setItem(WORK_DATE_KEY, sharedWorkDate);
+  const iso = getSharedWorkDate();
+  if (sharedWorkDate !== iso) {
+    sharedWorkDate = iso;
+    localStorage.setItem(WORK_DATE_KEY, iso);
   }
   refreshWorkDateFields();
-  return sharedWorkDate;
+  return iso;
 }
 
-function startTodayWorkDate() {
-  setSharedWorkDate(getTodayIsoDate());
-  showToast('새 작업일을 오늘로 설정했어요.');
+function applyFirstLogWorkDate(iso) {
+  if (equipLockOn || !firstLogRecord() || !validWorkDate(iso)) return;
+  const display = formatMonthDay(iso);
+  for (const item of [...logEntries, ...defectEntries]) {
+    item.date = display;
+    item.dateIso = iso;
+  }
+  sharedWorkDate = iso;
+  linkedDefectDate = '';
+  localStorage.setItem(WORK_DATE_KEY, iso);
+  localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
+  localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
+  const filter = document.getElementById('logDateFilter');
+  if (filter?.value) filter.value = iso;
+  refreshWorkDateFields();
+  renderLogs();
+  renderDefects();
+  showToast(display + '로 일지·부적합의 날짜만 맞췄어요.');
+}
+
+function requestFirstLogDateSync() {
+  if (equipLockOn) { showToast('방지 OFF로 전환한 뒤 날짜를 맞춰 주세요.'); return; }
+  const iso = firstLogWorkDate();
+  if (!iso) { showToast('기록표의 첫 일지에 날짜를 먼저 입력해 주세요.'); return; }
+  openConfirmModal('첫 줄 날짜로 맞추기', '저장된 모든 일지와 부적합의 날짜만 ' + formatMonthDay(iso) + '로 맞춥니다. 시간과 나머지 항목은 그대로입니다.', () => applyFirstLogWorkDate(firstLogWorkDate()));
 }
 
 // Keep the full work date internally while preserving the M/D records and export format.
@@ -2844,14 +2876,17 @@ function updateLogCell(id, field, value) {
   const target = logEntries.find(x => x.id === id);
   if (!target) return;
   if (field === 'date') {
-    const previous = workDateFromRecord(target);
-    const fixedDate = validWorkDate(value) || (previous && validWorkDate(previous.slice(0, 4) + '-' + formatMonthDay(value).replace('/', '-')));
-    if (fixedDate) target.dateIso = fixedDate;
-    else delete target.dateIso;
-    target.date = formatMonthDay(value);
-  } else {
-    target[field] = value;
+    if (target !== firstLogRecord()) { renderLogs(); return; }
+    const previous = workDateFromRecord(target) || getSharedWorkDate();
+    const typed = String(value || '').trim();
+    const shortDate = formatMonthDay(typed);
+    const iso = validWorkDate(typed) ||
+      (/^\d{1,2}[-/.]\d{1,2}$/.test(typed) ? validWorkDate(previous.slice(0, 4) + '-' + shortDate.replace('/', '-')) : '');
+    if (!iso) { renderLogs(); showToast('올바른 날짜를 입력해 주세요.'); return; }
+    applyFirstLogWorkDate(iso);
+    return;
   }
+  target[field] = value;
   recordHandoverPinWatch(target);
   if (field === 'equip' && value.trim()) {
     const eqUp = value.trim().toUpperCase();
@@ -2886,7 +2921,7 @@ function renderLogs() {
   tbody.innerHTML = ordered.map(item => `
     <tr data-record-kind="log" data-record-id="${item.id}">
       <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="일지 선택" style="width:16px;height:16px;"></td>
-      <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateLogCell(${item.id},'date',this.value); this.value=formatMonthDay(this.value);"></td>
+      <td><input class="cell-input"${disAttr}${item === firstLogRecord() ? ' title="첫 일지 날짜 · 바꾸면 일지와 부적합 날짜에 적용"' : ' readonly aria-label="첫 일지가 기준인 날짜"'} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateLogCell(${item.id},'date',this.value); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:54px; text-align:center;" value="${escapeHtml(item.client)}" onchange="updateLogCell(${item.id},'client',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:110px;" value="${escapeHtml(item.model)}" onchange="updateLogCell(${item.id},'model',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:130px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateLogCell(${item.id},'lot',this.value)"></td>
@@ -3451,7 +3486,7 @@ function applyLogEntryToDefectForm(entry) {
   const grp = resolveDefectGroup(entry.client, entry.lot, entry.model);
   const targetSel = document.getElementById('defTargetClient');
   if (targetSel) targetSel.value = grp;
-  linkedDefectDate = workDateFromRecord(entry);
+  linkedDefectDate = firstLogWorkDate() || workDateFromRecord(entry);
   refreshWorkDateFields();
   if (entry.model) document.getElementById('defModel').value = entry.model;
   if (entry.lot) document.getElementById('defLot').value = entry.lot;
@@ -3577,7 +3612,7 @@ function saveDefectEntry() {
     return;
   }
 
-  const dateIso = linkedDefectDate || lockSharedWorkDate();
+  const dateIso = firstLogWorkDate() || linkedDefectDate || lockSharedWorkDate();
   const newDefectItem = {
     id: Date.now(),
     clientGroup,
@@ -3649,6 +3684,7 @@ function updateDefectCell(id, field, value) {
   const target = defectEntries.find(x => x.id === id);
   if (!target) return;
   if (field === 'date') {
+    if (firstLogWorkDate()) { renderDefects(); return; }
     const previous = workDateFromRecord(target);
     const fixedDate = validWorkDate(value) || (previous && validWorkDate(previous.slice(0, 4) + '-' + formatMonthDay(value).replace('/', '-')));
     if (fixedDate) target.dateIso = fixedDate;
@@ -3848,8 +3884,10 @@ function saveDefectFollowup(sourceId) {
   if (!actionDetail) { showToast('새 조치내용을 입력해 주세요.'); return; }
   addCustomDefectType(defectType);
   const newId = Math.max(Date.now(), ...defectEntries.map(x => Number(x.id) || 0)) + 1;
+  const dateIso = firstLogWorkDate();
   const followup = {
     ...source,
+    ...(dateIso ? { date: formatMonthDay(dateIso), dateIso } : {}),
     id: newId,
     defectType,
     actionDone,
@@ -3910,7 +3948,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
   tbody.innerHTML = ordered.map(item => `
     <tr data-record-kind="defect" data-record-id="${item.id}">
       <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="부적합 선택" style="width:16px;height:16px;"></td>
-      <td><input class="cell-input"${disAttr} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateDefectCell(${item.id},'date',this.value); this.value=formatMonthDay(this.value);"></td>
+      <td><input class="cell-input"${disAttr}${firstLogWorkDate() ? ' readonly aria-label="첫 일지가 기준인 날짜"' : ''} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateDefectCell(${item.id},'date',this.value); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:105px;" value="${escapeHtml(item.model)}" onchange="updateDefectCell(${item.id},'model',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:128px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateDefectCell(${item.id},'lot',this.value)"></td>
       <td>${renderSelectOptions([...getAllDefectTypes(), '__ADD_CUSTOM__'], item.defectType, `handleTableDefectTypeChange(${item.id}, this)`, 'width:94px;', {'__ADD_CUSTOM__': '+ 직접 추가...'})}</td>
