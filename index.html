@@ -2098,7 +2098,7 @@ function renderRawPasteGrid() {
     const info = extractRowQuickInfo(r, idx, cols);
     const hasAction = !info.isHeader && Boolean(info.lot || info.model);
     const actionBtn = hasAction
-      ? `<button class="btn btn-primary btn-sm" style="padding:2px 6px; font-size:10.5px;" onclick="moveToLog('\${escapeHtml(escapeJs(info.client))}','\${escapeHtml(escapeJs(info.model))}','\${escapeHtml(escapeJs(info.lot))}')">일지→</button>`
+      ? `<button class="btn btn-primary btn-sm" style="padding:2px 6px; font-size:10.5px;" data-client="${escapeHtml(info.client)}" data-model="${escapeHtml(info.model)}" data-lot="${escapeHtml(info.lot)}" onclick="moveToLog(this.dataset.client, this.dataset.model, this.dataset.lot)">일지→</button>`
       : `<span style="color:#cbd5e1; font-size:10px;">-</span>`;
 
     let tds = `<td style="background:var(--surface-row-alt); font-weight:700; text-align:center; color:var(--muted);">${idx + 1}</td>`;
@@ -2545,7 +2545,7 @@ function renderRecentClients() {
   const el = document.getElementById('recentClients');
   if (!el) return;
   el.innerHTML = recentClients.map(name =>
-    `<button type="button" class="chip" onclick="selectClientValue('\${escapeHtml(escapeJs(name))}')">${escapeHtml(name)}</button>`
+    `<button type="button" class="chip" data-client="${escapeHtml(name)}" onclick="selectClientValue(this.dataset.client)">${escapeHtml(name)}</button>`
   ).join('');
 }
 
