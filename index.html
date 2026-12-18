@@ -861,6 +861,23 @@ html:has(#iosPanel[open]){overflow:hidden}
 @media(max-height:500px){#page-equip #eqTools{position:static}}
 @media(min-width:640px){#eqCounts button b{display:inline;margin-left:6px}#page-equip .eq-name,#page-equip .eq-stat{font-size:12px}#page-equip .eq-cell{height:36px}}
 #eqOps button{justify-content:center}#page-equip .card-header .card-title{flex:1;min-width:0;overflow-wrap:anywhere}#eqTools button:disabled{cursor:default}
+.work-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto;flex:0 0 auto}
+#appContent .app-header{gap:6px}
+#appContent .app-header-title{min-width:0;overflow-wrap:anywhere}
+#appContent .app-header-title:before{flex:0 0 27px}
+#workBackupOpen{white-space:nowrap;color:var(--pick)}
+#workBackupDialog{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--border);border-radius:20px;background:var(--card);color:var(--text);box-shadow:0 16px 50px #12142835;overflow:auto}
+#workBackupDialog::backdrop{background:var(--fog)}
+#workBackupDialog .backup-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#workBackupDialog h2{margin:0;font-size:18px}
+#workBackupDialog p{font-size:13px;line-height:1.5;margin:9px 0}
+#workBackupDialog .backup-actions{display:flex;gap:8px;flex-wrap:wrap}
+#workBackupDialog .backup-actions .btn{flex:1;justify-content:center;min-height:40px;white-space:nowrap}
+#workBackupDialog #workBackupStatus:empty{display:none}
+#workBackupDialog #workBackupStatus{color:var(--pick)}
+#workBackupDialog #workBackupReview{padding:12px;margin-top:12px;border-radius:12px;background:var(--surface-sub);font-size:13px}
+#workBackupDialog .backup-note{color:var(--muted);font-size:11px;margin-bottom:0}
+@media(max-width:380px){#appContent .app-header-title{font-size:17px;gap:6px}.work-header-actions .theme-toggle-btn{padding-inline:8px}}
 </style></head>
 <body>
 
@@ -879,7 +896,10 @@ html:has(#iosPanel[open]){overflow:hidden}
 <div id="appContent">
   <header class="app-header">
     <span class="app-header-title" id="activeTabTitle">업무보고</span>
-    <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleDarkMode()">🌙 야간모드</button>
+    <div class="work-header-actions">
+      <button type="button" id="workBackupOpen" class="theme-toggle-btn" aria-haspopup="dialog">백업</button>
+      <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleDarkMode()">🌙 야간모드</button>
+    </div>
   </header>
   <nav class="top-nav">
     <button class="nav-btn active" onclick="switchTab('report', this)"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z M14 3v5h5M9 12h6m-6 4h4"/></svg>업무보고</button>
@@ -2078,7 +2098,7 @@ function renderRawPasteGrid() {
     const info = extractRowQuickInfo(r, idx, cols);
     const hasAction = !info.isHeader && Boolean(info.lot || info.model);
     const actionBtn = hasAction
-      ? `<button class="btn btn-primary btn-sm" style="padding:2px 6px; font-size:10.5px;" onclick="moveToLog('${escapeJs(info.client)}','${escapeJs(info.model)}','${escapeJs(info.lot)}')">일지→</button>`
+      ? `<button class="btn btn-primary btn-sm" style="padding:2px 6px; font-size:10.5px;" onclick="moveToLog('\${escapeHtml(escapeJs(info.client))}','\${escapeHtml(escapeJs(info.model))}','\${escapeHtml(escapeJs(info.lot))}')">일지→</button>`
       : `<span style="color:#cbd5e1; font-size:10px;">-</span>`;
 
     let tds = `<td style="background:var(--surface-row-alt); font-weight:700; text-align:center; color:var(--muted);">${idx + 1}</td>`;
@@ -2525,7 +2545,7 @@ function renderRecentClients() {
   const el = document.getElementById('recentClients');
   if (!el) return;
   el.innerHTML = recentClients.map(name =>
-    `<button type="button" class="chip" onclick="selectClientValue('${escapeJs(name)}')">${escapeHtml(name)}</button>`
+    `<button type="button" class="chip" onclick="selectClientValue('\${escapeHtml(escapeJs(name))}')">${escapeHtml(name)}</button>`
   ).join('');
 }
 
@@ -2936,7 +2956,7 @@ function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 function escapeJs(str) {
-  return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n');
 }
 
 // 부적합 기록 관리 (KCC / 대덕 분리)
@@ -3852,6 +3872,192 @@ document.addEventListener('click',open,true);
 document.addEventListener('keydown',e=>{
  if(['Enter',' ','ArrowDown','ArrowUp','F4'].includes(e.key)&&target(e))open(e);
 },true);
+})();
+</script>
+<dialog id="workBackupDialog" aria-labelledby="workBackupHeading">
+  <div class="backup-heading">
+    <h2 id="workBackupHeading">백업 · 복원</h2>
+    <button type="button" id="workBackupClose" class="btn btn-sm" aria-label="닫기">✕</button>
+  </div>
+  <p>일지, 부적합, 설비현황, 인수인계 정보와 저장된 설정을 JSON 파일 하나로 옮길 수 있어요.</p>
+  <div class="backup-actions">
+    <button type="button" id="workBackupSave" class="btn btn-primary">백업 파일 저장</button>
+    <button type="button" id="workBackupPick" class="btn">백업 파일 불러오기</button>
+  </div>
+  <input type="file" id="workBackupFile" accept=".json,application/json" hidden>
+  <p id="workBackupStatus" role="status" aria-live="polite"></p>
+  <div id="workBackupReview" hidden>
+    <strong id="workBackupSummary"></strong>
+    <p>불러오면 이 브라우저에 저장된 업무기록을 이 백업으로 교체해요. 필요한 기존 기록은 먼저 백업해 주세요.</p>
+    <div class="backup-actions">
+      <button type="button" id="workBackupCancel" class="btn">취소</button>
+      <button type="button" id="workBackupApply" class="btn btn-danger">기존 기록 교체</button>
+    </div>
+  </div>
+  <p class="backup-note">기기에 저장된 기록만 포함돼요. 구글 시트 원본은 바뀌지 않아요. 업무정보가 담긴 백업 파일은 안전한 곳에 보관해 주세요.</p>
+</dialog>
+<script>
+(() => {
+  'use strict';
+  const appId = 'tete-work-records';
+  const version = 1;
+  const keys = [
+    'bbt_equip_status', 'bbt_report_data', 'bbt_log_entries', 'bbt_recent_setters',
+    'bbt_recent_jigs', 'bbt_recent_clients', 'bbt_raw_excel_rows', 'bbt_gsheet_url',
+    'bbt_shared_work_date_v2', 'bbt_defect_entries', 'bbt_handover_pin_watchlist',
+    'bbt_handover_cleared_at', 'bbt_custom_defect_types', 'bbt_dark_mode_v1'
+  ];
+  const el = id => document.getElementById(id);
+  const dialog = el('workBackupDialog');
+  const input = el('workBackupFile');
+  const status = el('workBackupStatus');
+  const review = el('workBackupReview');
+  const confirmButton = el('workBackupApply');
+  let pending = null;
+  let request = 0;
+  const readStorage = () => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)]));
+  const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const isScalar = v => v === null || ['string','number','boolean'].includes(typeof v);
+  const isRecord = v => isObject(v) && Object.entries(v).every(([k, val]) =>
+    !['__proto__','constructor','prototype'].includes(k) && isScalar(val));
+  const statuses = new Set(['','본설비','비가동','재검','초물대기','마감']);
+  const specs = {
+    bbt_equip_status: v => isObject(v) && Object.entries(v).every(([k, val]) =>
+      !['__proto__','constructor','prototype'].includes(k) && statuses.has(val)),
+    bbt_report_data: v => Array.isArray(v) && v.every(row => isRecord(row) && typeof row.lot === 'string'),
+    bbt_log_entries: v => Array.isArray(v) && v.every(row => isRecord(row) && Number.isSafeInteger(row.id) && row.id > 0),
+    bbt_defect_entries: v => Array.isArray(v) && v.every(row => isRecord(row) && Number.isSafeInteger(row.id) && row.id > 0),
+    bbt_handover_pin_watchlist: v => Array.isArray(v) && v.every(isRecord),
+    bbt_raw_excel_rows: v => Array.isArray(v) && v.every(row => Array.isArray(row) && row.every(c => c === null || typeof c === 'string')),
+    bbt_recent_setters: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
+    bbt_recent_jigs: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
+    bbt_recent_clients: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
+    bbt_custom_defect_types: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
+  };
+  function validate(file) {
+    if (!isObject(file) || file.format !== appId) throw Error('업무기록에서 저장한 백업 파일이 아니에요.');
+    if (file.version !== version) throw Error('이 버전에서 불러올 수 없는 백업 파일이에요.');
+    if (!isObject(file.data) || Object.keys(file.data).length !== keys.length || !keys.every(k => Object.hasOwn(file.data,k))) {
+      throw Error('백업 항목이 빠져 있어요. 기존 기록은 그대로 유지됐어요.');
+    }
+    for (const key of keys) {
+      const raw = file.data[key];
+      if (raw === null) continue;
+      if (typeof raw !== 'string') throw Error('백업 데이터 형식이 올바르지 않아요.');
+      let ok = true;
+      if (specs[key]) ok = specs[key](JSON.parse(raw));
+      if (key === 'bbt_handover_cleared_at') ok = /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw));
+      if (key === 'bbt_shared_work_date_v2') ok = raw === '' || /^\d{4}-\d{2}-\d{2}$/.test(raw);
+      if (key === 'bbt_dark_mode_v1') ok = /^[01]$/.test(raw);
+      if (!ok) throw Error('백업 데이터가 손상됐어요. 기존 기록은 그대로 유지됐어요.');
+    }
+    return file;
+  }
+  function resetReview() {
+    pending = null;
+    input.value = '';
+    review.hidden = true;
+    status.textContent = '';
+    ++request;
+  }
+  el('workBackupOpen').addEventListener('click', () => {
+    resetReview();
+    if (!dialog.open) dialog.showModal();
+  });
+  el('workBackupClose').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', resetReview);
+  el('workBackupSave').addEventListener('click', () => {
+    try {
+      const now = new Date();
+      const pad = n => String(n).padStart(2,'0');
+      const stamp = [now.getFullYear(),pad(now.getMonth()+1),pad(now.getDate())].join('-') +
+        '_' + [pad(now.getHours()),pad(now.getMinutes()),pad(now.getSeconds())].join('');
+      const file = validate({format:appId,version,createdAt:now.toISOString(),data:readStorage()});
+      const url = URL.createObjectURL(new Blob([JSON.stringify(file,null,2)], {type:'application/json'}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '업무기록_백업_' + stamp + '.json';
+      dialog.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url),60000);
+      status.textContent = '백업 저장을 요청했어요. 브라우저의 다운로드 목록을 확인해 주세요.';
+    } catch {
+      status.textContent = '백업을 저장하지 못했어요. 브라우저에서 업무기록을 열었는지 확인해 주세요.';
+    }
+  });
+  el('workBackupPick').addEventListener('click', () => {
+    resetReview();
+    input.click();
+  });
+  el('workBackupCancel').addEventListener('click', resetReview);
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const token = ++request;
+    try {
+      if (file.size > 32 * 1024 * 1024) throw Error('백업 파일이 너무 커서 열 수 없어요.');
+      const parsed = validate(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));
+      if (token !== request || !dialog.open) return;
+      const count = key => JSON.parse(parsed.data[key] || '[]').length;
+      const current = readStorage();
+      pending = {data:parsed.data, current};
+      const stamp = new Date(parsed.createdAt);
+      el('workBackupSummary').textContent = (Number.isFinite(stamp.getTime()) ? stamp.toLocaleString('ko-KR') + ' · ' : '') +
+        '일지 ' + count('bbt_log_entries') + '건 · 부적합 ' + count('bbt_defect_entries') + '건';
+      status.textContent = '';
+      review.hidden = false;
+      el('workBackupCancel').focus();
+    } catch (error) {
+      if (token !== request || !dialog.open) return;
+      resetReview();
+      status.textContent = error instanceof SyntaxError ? 'JSON 백업 파일을 읽을 수 없어요. 기존 기록은 그대로예요.' :
+        (error.message || '백업 파일을 열 수 없어요.');
+    }
+  });
+  confirmButton.addEventListener('click', () => {
+    if (!pending) return;
+    const {data, current} = pending;
+    let changed = [];
+    try {
+      const latest = readStorage();
+      if (keys.some(k => latest[k] !== current[k])) {
+        resetReview();
+        status.textContent = '다른 탭에서 기록이 바뀌었어요. 파일을 다시 선택해 주세요.';
+        return;
+      }
+      changed = keys.filter(k => data[k] !== current[k]);
+      if (!changed.length) {
+        resetReview();
+        status.textContent = '지금 저장된 기록과 같은 백업이에요.';
+        return;
+      }
+      changed.forEach(k => localStorage.removeItem(k));
+      changed.forEach(k => { if (data[k] !== null) localStorage.setItem(k,data[k]); });
+    } catch {
+      let rolledBack = false;
+      try {
+        changed.forEach(k => localStorage.removeItem(k));
+        changed.forEach(k => { if (current[k] !== null) localStorage.setItem(k,current[k]); });
+        rolledBack = changed.every(k => localStorage.getItem(k) === current[k]);
+      } catch {}
+      resetReview();
+      status.textContent = rolledBack ? '불러오지 못했어요. 기존 기록은 그대로예요. 저장 공간을 확인해 주세요.' :
+        '저장 오류가 났어요. 새로고침하기 전에 기존 기록을 백업해 주세요.';
+      return;
+    }
+    try { sessionStorage.setItem('bbt_backup_just_restored','1'); } catch {}
+    location.reload();
+  });
+  try {
+    if (sessionStorage.getItem('bbt_backup_just_restored') === '1') {
+      sessionStorage.removeItem('bbt_backup_just_restored');
+      requestAnimationFrame(() => {
+        el('workBackupOpen').click();
+        status.textContent = '백업을 불러왔어요. 기록표에서 복원된 내용을 확인해 주세요.';
+      });
+    }
+  } catch {}
 })();
 </script></body>
 </html>
