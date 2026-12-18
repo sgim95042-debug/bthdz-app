@@ -68,82 +68,6 @@
     padding-bottom: 40px;
   }
 
-  /* PIN 잠금 화면 (숫자 6자리) */
-  #pinLockScreen {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: #0f172a;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-  .pin-box {
-    width: 100%;
-    max-width: 340px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    border-radius: 16px;
-    padding: 24px 20px;
-    text-align: center;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.45);
-  }
-  .pin-title { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
-  .pin-sub { font-size: 12px; color: #94a3b8; margin-bottom: 16px; line-height: 1.45; }
-  .pin-dots {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .pin-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 2px solid #64748b;
-    background: transparent;
-    transition: all 0.12s;
-  }
-  .pin-dot.filled {
-    background: #38bdf8;
-    border-color: #38bdf8;
-  }
-  .pin-keypad {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .pin-key {
-    background: #334155;
-    color: #ffffff;
-    border: none;
-    border-radius: 10px;
-    padding: 13px 0;
-    font-size: 17px;
-    font-weight: 800;
-    cursor: pointer;
-    user-select: none;
-  }
-  .pin-key:active { background: #475569; transform: scale(0.97); }
-  .pin-key.fn { font-size: 12.5px; background: #1e293b; border: 1px solid #475569; color: #cbd5e1; }
-  .pin-err { min-height: 18px; font-size: 12px; color: #f87171; font-weight: 700; margin-top: 10px; }
-  .pin-cancel-btn {
-    margin-top: 8px;
-    width: 100%;
-    background: transparent;
-    border: 1px solid #475569;
-    color: #cbd5e1;
-    border-radius: 8px;
-    padding: 7px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    display: none;
-  }
-  #appContent.locked { filter: blur(8px); pointer-events: none; user-select: none; }
-
   /* 확인 모달 */
   #confirmModal {
     position: fixed;
@@ -736,8 +660,6 @@
     border-radius: 18px;
     box-shadow: 0 18px 55px rgba(0,0,0,.24);
   }
-  .pin-box { border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.36); }
-  .pin-key { border-radius: 12px; transition: transform .12s, background .12s; }
   .toast { border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 
   body.dark-mode {
@@ -823,16 +745,6 @@
 body.dark-mode{--bg:#050507;--card:#1c1c1e;--text:#f8f8fa;--muted:#b4b4bf;--border:#35353c;--primary:#61afff;--surface-head:#32323b;--surface-sub:#2c2c30;--surface-row-alt:#25252c;--input-bg:#2c2c30;--bar:#212126ed;--tint:#17355b;--pick:#74baff;--soft:#303036;--sheet:#202024fa;--fog:#0008;--sub:#b4b4bf;--modal-bg:#222227;color-scheme:dark}
 html body{background:var(--bg);padding-bottom:calc(97px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
 body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:-.25px}
-#pinLockScreen{background:radial-gradient(ellipse at 80% 12%,#a4b3fd,transparent 45%),radial-gradient(ellipse at 0% 35%,#648cde,transparent 50%),linear-gradient(150deg,#456abc,#483884 70%,#232c66);overflow:auto;padding:14px;align-items:safe center}
-.dark-mode #pinLockScreen{background:radial-gradient(ellipse at top left,#344b8d,transparent 60%),linear-gradient(155deg,#2f2861,#080a1e)}
-.pin-box{box-shadow:none;border:0;background:none;max-width:318px;padding:8px 12px}
-.pin-box::before{content:"테테";display:block;font-size:30px;letter-spacing:-1px;font-weight:750;margin-bottom:clamp(12px,4vh,40px)}
-.pin-title{font-size:18px}.pin-sub{color:#f1f2ff;font-size:13px}
-.pin-dots{gap:16px;margin:22px auto 30px}.pin-dot{width:13px;height:13px;border:1.6px solid white}.pin-dot.filled{background:white;border-color:white}
-.pin-keypad{justify-items:center;gap:clamp(7px,1.8vh,17px) 8px}
-.pin-key{border-radius:50%;width:min(21vw,10dvh,76px);height:auto;aspect-ratio:1;padding:0;font-size:29px;font-weight:450;background:#ffffff29;box-shadow:inset 0 1px 1px #ffffff35}
-.pin-key.fn{background:none;border:0;box-shadow:none;color:white;font-size:14px}.pin-key:last-child{font-size:24px}.pin-key:active{background:#ffffff6b}
-.pin-err{color:#ffebbf}.pin-cancel-btn{border:0;color:white}
 #appContent .app-header,#appContent .top-nav{background:var(--bar);backdrop-filter:blur(26px) saturate(170%);-webkit-backdrop-filter:blur(26px) saturate(170%);color:var(--text)}
 #appContent .app-header{box-shadow:none;padding:12px max(15px,calc((100vw - 928px)/2));border-bottom:1px solid var(--border)}
 .app-header-title{display:flex;align-items:center;gap:9px;color:var(--text);font-size:20px;letter-spacing:-.7px}
@@ -860,7 +772,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .modal-actions{gap:0;border-top:1px solid var(--border)}.modal-actions .btn{background:none;border-radius:0;font-size:15px;min-height:48px}.modal-actions .btn:first-child{color:var(--pick);border-right:1px solid var(--border)}
 .toast{bottom:calc(88px + env(safe-area-inset-bottom));width:max-content;max-width:92vw;text-align:center}
 @media(max-width:360px){.page{padding:8px}#appContent .card{padding:11px}.form-group{min-width:0}}
-@media(max-height:480px){.pin-key{width:49px}.pin-box::before{display:none}.pin-dots{margin:10px auto}.pin-sub{margin-bottom:8px}}
 #appContent .brush-bar{top:57px;border-radius:16px;box-shadow:0 3px 12px #00000008}
 body #iosPanel button.x{border-radius:50%;min-height:32px;width:32px;padding:0;background:var(--soft);color:var(--muted);font-size:20px}
 body .page input,body .page select{scroll-margin-bottom:100px}
@@ -965,36 +876,7 @@ html:has(#iosPanel[open]){overflow:hidden}
   </div>
 </div>
 
-<!-- PIN 잠금 및 확인 화면 (숫자 6자리) -->
-<div id="pinLockScreen" style="display:flex;">
-  <div class="pin-box">
-    <div id="pinTitle" class="pin-title">🔒 PIN 잠금</div>
-    <div id="pinSub" class="pin-sub">숫자 6자리를 입력하세요.</div>
-    <div id="pinDots" class="pin-dots">
-      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
-      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
-    </div>
-    <div class="pin-keypad">
-      <button type="button" class="pin-key" onclick="pressPinKey('1')">1</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('2')">2</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('3')">3</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('4')">4</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('5')">5</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('6')">6</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('7')">7</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('8')">8</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('9')">9</button>
-      <button type="button" class="pin-key fn" onclick="clearPinInput()">초기화</button>
-      <button type="button" class="pin-key" onclick="pressPinKey('0')">0</button>
-      <button type="button" class="pin-key fn" onclick="backspacePin()">←</button>
-    </div>
-    <div id="pinErr" class="pin-err"></div>
-    <button type="button" id="pinCancelBtn" class="pin-cancel-btn" onclick="cancelPinAction()">취소</button>
-  </div>
-</div>
-
-
-<div id="appContent" class="locked">
+<div id="appContent">
   <header class="app-header">
     <span class="app-header-title">테테</span>
     <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleDarkMode()">🌙 야간모드</button>
@@ -1014,8 +896,6 @@ html:has(#iosPanel[open]){overflow:hidden}
         <span class="card-title">📄 업무보고 (구글 스프레드시트)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
           <button class="btn btn-sm" id="reportSetupToggleBtn" onclick="toggleReportSetup()">접기 ▲</button>
-          <button class="btn btn-sm" onclick="lockNow()">🔒 잠금</button>
-          <button class="btn btn-sm" onclick="changePin()">🔑 PIN변경</button>
         </div>
       </div>
       <div id="reportSetupContent">
@@ -1909,231 +1789,11 @@ function switchTab(tab, btn, preserveLogForm = false) {
   if (tab === 'records') { renderLogs(); renderDefects(); showRecordTable('log'); }
 }
 
-// PIN 잠금 및 인증 (숫자 6자리)
-const PIN_STORAGE_KEY = 'bbt_app_pin_6digit_v1';
-let pinBuffer = '';
-let pinFirstEntry = '';
-let pinMode = 'UNLOCK';
-
-function hasSavedPin() {
-  const v = localStorage.getItem(PIN_STORAGE_KEY) || '';
-  return /^\d{6}$/.test(v);
-}
-
-function renderPinDots() {
-  const dots = document.querySelectorAll('#pinDots .pin-dot');
-  dots.forEach((d, idx) => {
-    d.classList.toggle('filled', idx < pinBuffer.length);
-  });
-}
-
-function setPinPrompt(title, sub, err = '', showCancel = false) {
-  document.getElementById('pinTitle').textContent = title;
-  document.getElementById('pinSub').textContent = sub;
-  document.getElementById('pinErr').textContent = err;
-  document.getElementById('pinCancelBtn').style.display = showCancel ? 'block' : 'none';
-}
-
-function resetPinField(clearErr = true) {
-  pinBuffer = '';
-  renderPinDots();
-  if (clearErr) document.getElementById('pinErr').textContent = '';
-}
-
-function unlockApp() {
-  pinBuffer = '';
-  pinFirstEntry = '';
-  renderPinDots();
-  document.getElementById('pinLockScreen').style.display = 'none';
-  document.getElementById('appContent').classList.remove('locked');
-}
-
-function lockNow() {
-
-  if (!hasSavedPin()) {
-    pinMode = 'SETUP_1';
-    pinFirstEntry = '';
-    resetPinField(true);
-    setPinPrompt('🔐 PIN 설정 (1/2)', '사용할 숫자 6자리를 입력하세요.', '', false);
-  } else {
-    pinMode = 'UNLOCK';
-    resetPinField(true);
-    setPinPrompt('🔒 PIN 잠금', '숫자 6자리를 입력하세요.', '', false);
-  }
-  document.getElementById('pinLockScreen').style.display = 'flex';
-  document.getElementById('appContent').classList.add('locked');
-}
-
-function changePin() {
-  if (!hasSavedPin()) {
-    lockNow();
-    return;
-  }
-  pinMode = 'CHANGE_OLD';
-  pinFirstEntry = '';
-  resetPinField(true);
-  setPinPrompt('🔑 PIN 변경', '현재 숫자 6자리 PIN을 입력하세요.', '', true);
-  document.getElementById('pinLockScreen').style.display = 'flex';
-  document.getElementById('appContent').classList.add('locked');
-}
-
-function cancelPinAction() {
-  if (pinMode === 'CHANGE_OLD' || pinMode === 'CHANGE_NEW_1' || pinMode === 'CHANGE_NEW_2' || pinMode === 'VERIFY_RESET_LOGS' || pinMode === 'VERIFY_RESET_EQUIP') {
-    unlockApp();
-    showToast('취소되었습니다.');
-  }
-}
-
-function pressPinKey(digit) {
-  if (!/^\d$/.test(digit) || pinBuffer.length >= 6) return;
-  triggerHaptic(16);
-  pinBuffer += digit;
-  renderPinDots();
-  document.getElementById('pinErr').textContent = '';
-  if (pinBuffer.length === 6) {
-    setTimeout(handlePinComplete, 90);
-  }
-}
-
-function backspacePin() {
-  if (!pinBuffer.length) return;
-  triggerHaptic(14);
-  pinBuffer = pinBuffer.slice(0, -1);
-  renderPinDots();
-  document.getElementById('pinErr').textContent = '';
-}
-
-function clearPinInput() {
-  triggerHaptic(14);
-  resetPinField(true);
-}
-
-function handlePinComplete() {
-  const code = pinBuffer;
-  const saved = localStorage.getItem(PIN_STORAGE_KEY) || '';
-
-  if (pinMode === 'SETUP_1' || pinMode === 'CHANGE_NEW_1') {
-    pinFirstEntry = code;
-    pinMode = (pinMode === 'SETUP_1') ? 'SETUP_2' : 'CHANGE_NEW_2';
-    resetPinField(true);
-    setPinPrompt('🔐 PIN 확인 (2/2)', '같은 숫자 6자리를 한 번 더 입력하세요.', '', pinMode === 'CHANGE_NEW_2');
-    return;
-  }
-
-  if (pinMode === 'SETUP_2' || pinMode === 'CHANGE_NEW_2') {
-    if (code !== pinFirstEntry) {
-      pinFirstEntry = '';
-      pinMode = (pinMode === 'SETUP_2') ? 'SETUP_1' : 'CHANGE_NEW_1';
-      resetPinField(false);
-      triggerHaptic([35, 45, 35]);
-      setPinPrompt('🔐 PIN 다시 설정 (1/2)', '숫자 6자리를 다시 입력하세요.', '입력한 두 PIN이 일치하지 않습니다.', pinMode === 'CHANGE_NEW_1');
-      return;
-    }
-    localStorage.setItem(PIN_STORAGE_KEY, code);
-    const msg = (pinMode === 'CHANGE_NEW_2') ? 'PIN이 변경되었습니다.' : '숫자 6자리 PIN이 설정되었습니다.';
-    unlockApp();
-    showToast(msg);
-    return;
-  }
-
-  if (pinMode === 'UNLOCK') {
-    if (code === saved) {
-      unlockApp();
-      showToast('잠금이 해제되었습니다.');
-    } else {
-      resetPinField(false);
-      triggerHaptic([35, 45, 35]);
-      setPinPrompt('🔒 PIN 잠금', '숫자 6자리를 입력하세요.', 'PIN이 일치하지 않습니다.', false);
-    }
-    return;
-  }
-
-  if (pinMode === 'CHANGE_OLD') {
-    if (code === saved) {
-      pinFirstEntry = '';
-      pinMode = 'CHANGE_NEW_1';
-      resetPinField(true);
-      setPinPrompt('🔑 새 PIN 설정 (1/2)', '새로 사용할 숫자 6자리를 입력하세요.', '', true);
-    } else {
-      resetPinField(false);
-      triggerHaptic([35, 45, 35]);
-      setPinPrompt('🔑 PIN 변경', '현재 숫자 6자리 PIN을 입력하세요.', '현재 PIN이 일치하지 않습니다.', true);
-    }
-    return;
-  }
-
-  if (pinMode === 'VERIFY_RESET_LOGS') {
-    if (code === saved) {
-      executeResetLogs();
-    } else {
-      resetPinField(false);
-      triggerHaptic([35, 45, 35]);
-      setPinPrompt('🔐 일지 초기화 PIN 확인', '작성된 일지를 초기화하려면 PIN을 입력하세요.', 'PIN이 일치하지 않습니다.', true);
-    }
-    return;
-  }
-
-  if (pinMode === 'VERIFY_RESET_EQUIP') {
-    if (code === saved) {
-      executeResetEquip();
-    } else {
-      resetPinField(false);
-      triggerHaptic([35, 45, 35]);
-      setPinPrompt('🔐 설비 초기화 PIN 확인', '설비현황 체크 내역을 초기화하려면 PIN을 입력하세요.', 'PIN이 일치하지 않습니다.', true);
-    }
-  }
-}
-
-document.addEventListener('keydown', (e) => {
-  const lockEl = document.getElementById('pinLockScreen');
-  if (!lockEl || lockEl.style.display !== 'flex') return;
-  if (/^\d$/.test(e.key)) {
-    e.preventDefault();
-    pressPinKey(e.key);
-  } else if (e.key === 'Backspace') {
-    e.preventDefault();
-    backspacePin();
-  } else if (e.key === 'Escape') {
-    cancelPinAction();
-  }
-});
-
-function initPinGate() {
-  try {
-    const lockEl = document.getElementById('pinLockScreen');
-    const appEl = document.getElementById('appContent');
-    if (!hasSavedPin()) {
-      pinMode = 'SETUP_1';
-      pinFirstEntry = '';
-      resetPinField(true);
-      setPinPrompt('🔐 PIN 설정 (1/2)', '사용할 숫자 6자리를 입력하세요.', '', false);
-    } else {
-      pinMode = 'UNLOCK';
-      resetPinField(true);
-      setPinPrompt('🔒 PIN 잠금', '숫자 6자리를 입력하세요.', '', false);
-    }
-    if (lockEl) lockEl.style.display = 'flex';
-    if (appEl) appEl.classList.add('locked');
-  } catch (err) {
-    console.error('PIN init error:', err);
-  }
-}
-
 function requestResetLogs() {
   openConfirmModal(
     '🗑️ 일지 초기화',
     '작성된 일지만 초기화합니다. 체크해 둔 설비현황은 그대로 유지됩니다. 계속하시겠습니까?',
-    () => {
-      if (!hasSavedPin()) {
-        executeResetLogs();
-        return;
-      }
-      pinMode = 'VERIFY_RESET_LOGS';
-      resetPinField(false);
-      setPinPrompt('🔐 일지 초기화 PIN 확인', '작성된 일지를 초기화하려면 PIN을 입력하세요.', '', true);
-      document.getElementById('pinLockScreen').style.display = 'flex';
-      document.getElementById('appContent').classList.add('locked');
-    }
+    executeResetLogs
   );
 }
 
@@ -2145,7 +1805,6 @@ function executeResetLogs() {
   linkedDefectDate = '';
   refreshWorkDateFields();
   renderLogs();
-  unlockApp();
   showToast('일지가 초기화되었습니다. (설비현황 유지됨)');
 }
 
@@ -2153,17 +1812,7 @@ function requestResetEquip() {
   openConfirmModal(
     '🗑️ 설비 초기화',
     '체크해 둔 설비 상태와 실행 취소 내역을 초기화합니다. 일지는 유지됩니다. 계속하시겠습니까?',
-    () => {
-      if (!hasSavedPin()) {
-        executeResetEquip();
-        return;
-      }
-      pinMode = 'VERIFY_RESET_EQUIP';
-      resetPinField(false);
-      setPinPrompt('🔐 설비 초기화 PIN 확인', '설비현황 체크 내역을 초기화하려면 PIN을 입력하세요.', '', true);
-      document.getElementById('pinLockScreen').style.display = 'flex';
-      document.getElementById('appContent').classList.add('locked');
-    }
+    executeResetEquip
   );
 }
 
@@ -2173,7 +1822,6 @@ function executeResetEquip() {
   localStorage.removeItem('bbt_equip_status');
   renderAllEquipGrids();
   renderHandover();
-  unlockApp();
   showToast('설비현황이 초기화되었습니다. (일지 유지됨)');
 }
 
@@ -4087,7 +3735,6 @@ function initDarkMode() {
 function startApp() {
   try { initRecordTablesTab(); showRecordTable('log'); } catch (e) {}
   initDarkMode();
-  initPinGate();
   try { setNowTime(false); setDefectNowTime(false); } catch (e) {}
   // Entering a form only previews today. The first actual edit fixes the work date.
   const onWorkDraftInput = event => {
@@ -4180,7 +3827,7 @@ function date(n){
 }
 const target=e=>e.target.closest?.('select:not([multiple]),input[type=date]');
 function open(e){
- const n=target(e);if(document.getElementById("appContent").classList.contains("locked")||!n||n.disabled||n.readOnly||panel.open)return;
+ const n=target(e);if(!n||n.disabled||n.readOnly||panel.open)return;
  e.preventDefault();e.stopImmediatePropagation();
  const label=n.closest('.form-group')?.querySelector('label')?.textContent.trim();
  start(titles[n.id]||n.getAttribute('aria-label')||label||'항목 선택');
