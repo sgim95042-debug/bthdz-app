@@ -809,7 +809,7 @@ html:has(#iosPanel[open]){overflow:hidden}
 #iosPanel .clock{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;font-size:24px}
 #iosPanel .clock input{width:90px;font-size:30px;text-align:center}
 </style><style>#page-equip #eqTools{display:grid;gap:8px;padding:9px;background:var(--bar);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);top:var(--headH,57px);z-index:95}
-#eqRooms,#eqCounts,#eqOps{display:grid;gap:5px;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
+#eqRooms,#eqCounts{display:grid;gap:5px;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
 #eqRooms{background:var(--soft);padding:3px;border-radius:13px}
 #eqTools button{font-size:12px;font-weight:700;border-radius:10px;cursor:pointer;margin:0;padding:5px 0;min-height:32px;white-space:nowrap}
 #eqRooms button{background:none;border:0;color:var(--muted)}
@@ -818,10 +818,6 @@ html:has(#iosPanel[open]){overflow:hidden}
 #eqCounts button{border:0;font-size:11px;padding:5px 0;line-height:1.3;transform:none}
 #eqCounts button.selected{outline:2px solid var(--pick);outline-offset:2px}
 #eqCounts b{display:block;font-size:17px;font-weight:750}
-#eqOps{grid-template-columns:1.2fr 1.25fr 1.1fr 1fr}
-#eqOps button{font-size:11px}
-#eqFocus[aria-pressed=true]{background:#db3242;color:white}
-#eqUndo:disabled{opacity:.42}
 #eqInfo{margin:10px 2px 12px;font-size:12px;color:var(--muted);line-height:1.6}
 #eqInfo strong{color:var(--text)}
 #page-equip .room-grid{gap:4px}
@@ -844,9 +840,6 @@ html:has(#iosPanel[open]){overflow:hidden}
 
 
 
-#page-equip.focusMissing [data-eqid]:not(.missing){opacity:.38}
-#page-equip.focusMissing .missing{border:1.5px solid #ff4557;background:#ff45570c}
-#page-equip.focusMissing .missing .eq-stat:after{content:"못봄";color:#e93f50}
 #page-equip .eq-cell.empty-slot{opacity:.38}
 
 
@@ -857,10 +850,10 @@ html:has(#iosPanel[open]){overflow:hidden}
 
 
 
-@media(max-width:359px){#eqTools #eqCounts button{font-size:10px}#eqTools #eqOps button{font-size:10px}#page-equip .card{padding:9px}}
+@media(max-width:359px){#eqTools #eqCounts button{font-size:10px}#page-equip .card{padding:9px}}
 @media(max-height:500px){#page-equip #eqTools{position:static}}
 @media(min-width:640px){#eqCounts button b{display:inline;margin-left:6px}#page-equip .eq-name,#page-equip .eq-stat{font-size:12px}#page-equip .eq-cell{height:36px}}
-#eqOps button{justify-content:center}#page-equip .card-header .card-title{flex:1;min-width:0;overflow-wrap:anywhere}#eqTools button:disabled{cursor:default}
+#page-equip .card-header .card-title{flex:1;min-width:0;overflow-wrap:anywhere}#eqTools button:disabled{cursor:default}
 .work-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-left:auto;flex:0 0 auto}
 #appContent .app-header{gap:6px}
 #appContent .app-header-title{min-width:0;overflow-wrap:anywhere}
@@ -878,7 +871,43 @@ html:has(#iosPanel[open]){overflow:hidden}
 #workBackupDialog #workBackupReview{padding:12px;margin-top:12px;border-radius:12px;background:var(--surface-sub);font-size:13px}
 #workBackupDialog .backup-note{color:var(--muted);font-size:11px;margin-bottom:0}
 @media(max-width:380px){#appContent .app-header-title{font-size:17px;gap:6px}.work-header-actions .theme-toggle-btn{padding-inline:8px}}
-</style></head>
+</style><style id="excel-tracking-style">
+.excel-track-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0 8px;padding:7px;border:1px solid var(--border);border-radius:10px;background:var(--surface-sub)}
+.excel-track-tools .btn{min-height:30px;padding:4px 7px;font-size:11px}
+.excel-track-tools .btn:disabled{opacity:.5;cursor:default}
+.excel-track-tools .excel-track-filter[aria-pressed="true"]{background:var(--tint);color:var(--pick);border-color:var(--pick)}
+.excel-track-tools .excel-track-done:not(:disabled){background:var(--pick);color:#fff;border-color:var(--pick)}
+body.dark-mode .excel-track-tools .excel-track-done:not(:disabled){color:#142031}
+.excel-track-count{color:var(--muted);font-size:11px;font-weight:700;margin-inline-start:auto}
+.excel-track-filters{display:flex;gap:3px;flex-wrap:wrap}
+.excel-track-tools small{flex-basis:100%;color:var(--muted);font-size:10px}
+.excel-done-chip{display:block;margin:1px auto 0;padding:1px 2px;width:max-content;border-radius:4px;background:var(--tint);color:var(--pick);font-size:9px;font-weight:800;line-height:1.1;white-space:nowrap}
+</style>
+<style id="work-reset-style">
+#workResetOpen{color:#bc3345!important}
+body.dark-mode #workResetOpen{color:#ffa8b6!important}
+#workResetDialog{width:min(420px,calc(100% - 26px));box-sizing:border-box;border:1px solid var(--border);border-radius:20px;padding:16px;background:var(--card);color:var(--text);box-shadow:0 20px 64px #0005}
+#workResetDialog::backdrop{background:var(--fog)}
+#workResetDialog h2{margin:0 0 8px;font-size:17px}
+#workResetDialog p{font-size:13px;line-height:1.5;margin:6px 0;color:var(--muted)}
+#workResetDialog #workResetStatus:not(:empty){color:var(--text);font-weight:700}
+.work-reset-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:13px}
+.work-reset-actions .btn{min-height:38px}
+@media(max-width:380px){#appContent .app-header-title{min-width:0;white-space:nowrap;font-size:16px}.work-header-actions{gap:4px}.work-header-actions .theme-toggle-btn{padding-inline:6px}}
+</style>
+<style id="work-shared-lock-style">
+#workLockBtn[aria-pressed="true"]{background:#ffe8eb!important;color:#a91d35!important;box-shadow:inset 0 0 0 1px #f1bdc6}
+body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;color:#ffbdc9!important;box-shadow:inset 0 0 0 1px #744350}
+#workLockBtn[aria-pressed="false"]{background:var(--soft)!important;color:var(--text)!important}
+#workLockBtn{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:430px){#appContent .app-header-title{gap:5px}.work-header-actions{gap:4px}.work-header-actions .theme-toggle-btn{padding-inline:6px}}
+@media(max-width:365px){
+ #appContent .app-header{flex-wrap:wrap;row-gap:4px}
+ #appContent .app-header-title{flex:1 0 100%}
+ #appContent .work-header-actions{flex:1 0 100%;margin-left:0}
+}
+</style>
+</head>
 <body>
 
 <!-- 커스텀 확인 모달 -->
@@ -897,6 +926,8 @@ html:has(#iosPanel[open]){overflow:hidden}
   <header class="app-header">
     <span class="app-header-title" id="activeTabTitle">업무보고</span>
     <div class="work-header-actions">
+      <button type="button" id="workLockBtn" class="theme-toggle-btn" aria-label="오조작 방지" aria-pressed="true" title="설비와 일지·부적합 기록표 수정 및 삭제 잠금" onclick="toggleEquipLock()">방지 ON</button>
+      <button type="button" id="workResetOpen" class="theme-toggle-btn" aria-haspopup="dialog">초기화</button>
       <button type="button" id="workBackupOpen" class="theme-toggle-btn" aria-haspopup="dialog">백업</button>
       <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleDarkMode()">🌙 야간모드</button>
     </div>
@@ -947,7 +978,7 @@ html:has(#iosPanel[open]){overflow:hidden}
     <div class="card">
       <div class="card-header">
         <span class="card-title">🔍 엑셀 원본 그대로 조회 (<span id="rawPasteMeta">0행 × 0열</span> / 검색 <span id="reportCount">0</span>행)</span>
-        <button class="btn btn-sm" onclick="clearReportSearch()">검색 초기화</button>
+        <button class="btn btn-sm" onclick="clearReportSearch()">검색 지우기</button>
       </div>
       <input type="text" id="reportSearchInput" placeholder="로트번호, 모델명, 고객사, 호기 등 엑셀 내용 검색 (예: B78887, 4HN, DDE)" oninput="handleReportSearch()" style="margin-bottom:8px;">
       <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">
@@ -966,10 +997,6 @@ html:has(#iosPanel[open]){overflow:hidden}
 
   <!-- 2. 일지 탭 -->
   <div id="page-log" class="page">
-    <div class="brush-bar" style="margin-bottom:8px;">
-      <button type="button" class="brush-btn lock-toggle-btn" onclick="toggleEquipLock()" style="background:#e2e8f0; color:#0f172a; border-color:#64748b;">🔓 방지 OFF</button>
-      <span style="font-size:11px; color:var(--muted);">일지 표 셀 수정 · 삭제 잠금/해제</span>
-    </div>
     <div class="card">
       <div class="card-header">
         <span class="card-title">✍️ 검사 일지 작성</span>
@@ -1091,18 +1118,24 @@ html:has(#iosPanel[open]){overflow:hidden}
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
           <button class="btn btn-success btn-sm" onclick="copySelectedLogsTSV()">☑️ 선택 일지 복사</button>
           <button class="btn btn-success btn-sm" onclick="copyAllLogsTSV()">📊 전체 일지 엑셀 복사</button>
-          <button class="btn btn-danger btn-sm" onclick="requestResetLogs()">🗑️ 일지 초기화</button>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:4px 0 8px;">
-        <label for="logDateFilter" style="font-size:11px; color:var(--muted);">일자 조회</label>
-        <input type="date" id="logDateFilter" onchange="renderLogs()" style="width:auto; min-width:145px; padding:6px; font-size:12px;">
-        <button type="button" class="btn btn-sm" onclick="clearLogDateFilter()">전체 보기</button>
         <button type="button" class="btn btn-sm" onclick="requestFirstLogDateSync()">첫 줄 날짜로 맞추기</button>
-        <span id="logFilterMeta" style="font-size:11px; color:var(--muted);"></span>
+      </div>
+      <div class="excel-track-tools" id="excel-track-log">
+        <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="true" onclick="setExcelView('log', 'all')">전체</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('log', 'pending')">미반영만</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('log', 'done')">완료만</button>
+        </div>
+        <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('log', true)" disabled>반영 완료</button>
+        <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('log', false)" disabled>완료 취소</button>
+        <span class="excel-track-count" aria-live="polite"></span>
+        <small>엑셀에 붙여넣은 뒤, 해당 줄을 선택하고 ‘반영 완료’를 눌러요.</small>
       </div>
       <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
-        * 전체 보기의 첫 일지 날짜를 바꾸면 저장된 일지·부적합의 날짜만 함께 바뀌어요. 전체 일지 엑셀 복사는 날짜 필터와 관계없이 복사합니다.
+        * 전체 보기의 첫 일지 날짜를 바꾸면 저장된 일지·부적합의 날짜만 함께 바뀌어요. 전체 일지 엑셀 복사는 화면 필터와 관계없이 모든 일지를 복사해요.
       </div>
       <div class="excel-table-wrap">
         <table class="excel-table">
@@ -1137,10 +1170,6 @@ html:has(#iosPanel[open]){overflow:hidden}
 
   <!-- 2-2. 부적합 탭 -->
   <div id="page-defect" class="page">
-    <div class="brush-bar" style="margin-bottom:8px;">
-      <button type="button" class="brush-btn lock-toggle-btn" onclick="toggleEquipLock()" style="background:#e2e8f0; color:#0f172a; border-color:#64748b;">🔓 방지 OFF</button>
-      <span style="font-size:11px; color:var(--muted);">KCC · 대덕 부적합 표 동시 적용</span>
-    </div>
     <div class="card">
       <div class="card-header">
         <span class="card-title">🚨 부적합 내역 작성</span>
@@ -1319,8 +1348,18 @@ html:has(#iosPanel[open]){overflow:hidden}
           <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('KCC')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="startDefectFollowup('KCC')">➕ 선택 항목 후속 조치 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('KCC')">📊 KCC 엑셀 복사</button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('KCC')">🗑️ KCC 비우기</button>
         </div>
+      </div>
+      <div class="excel-track-tools" id="excel-track-KCC">
+        <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="true" onclick="setExcelView('KCC', 'all')">전체</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('KCC', 'pending')">미반영만</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('KCC', 'done')">완료만</button>
+        </div>
+        <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('KCC', true)" disabled>반영 완료</button>
+        <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('KCC', false)" disabled>완료 취소</button>
+        <span class="excel-track-count" aria-live="polite"></span>
+        <small>엑셀에 붙여넣은 뒤, 해당 줄을 선택하고 ‘반영 완료’를 눌러요.</small>
       </div>
       <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
         * 일지 고객사가 KCC인 항목이 이곳에 모입니다. 엑셀 `부적합` 시트 A~Z열 순서와 동일합니다.
@@ -1373,8 +1412,18 @@ html:has(#iosPanel[open]){overflow:hidden}
           <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('DDE')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="startDefectFollowup('DDE')">➕ 선택 항목 후속 조치 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('DDE')">📊 대덕 엑셀 복사</button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="clearClientDefects('DDE')">🗑️ 대덕 비우기</button>
         </div>
+      </div>
+      <div class="excel-track-tools" id="excel-track-DDE">
+        <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="true" onclick="setExcelView('DDE', 'all')">전체</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('DDE', 'pending')">미반영만</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('DDE', 'done')">완료만</button>
+        </div>
+        <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('DDE', true)" disabled>반영 완료</button>
+        <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('DDE', false)" disabled>완료 취소</button>
+        <span class="excel-track-count" aria-live="polite"></span>
+        <small>엑셀에 붙여넣은 뒤, 해당 줄을 선택하고 ‘반영 완료’를 눌러요.</small>
       </div>
       <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">
         * 일지 고객사가 대덕(DDE)인 항목이 이곳에 모입니다. 엑셀 `부적합` 시트 A~Z열 순서와 동일합니다.
@@ -1423,10 +1472,6 @@ html:has(#iosPanel[open]){overflow:hidden}
 
   <!-- 저장된 기록표 전용 탭 -->
   <div id="page-records" class="page">
-    <div class="brush-bar" style="margin-bottom:8px;">
-      <button type="button" class="brush-btn lock-toggle-btn" onclick="toggleEquipLock()" style="background:#e2e8f0; color:#0f172a; border-color:#64748b;">🔓 방지 OFF</button>
-      <span style="font-size:11px; color:var(--muted);">일지·부적합 기록표 수정 및 삭제 잠금/해제</span>
-    </div>
     <div class="record-subnav" role="tablist" aria-label="기록표 종류">
       <button type="button" class="record-subnav-btn active" data-record-view="log" onclick="showRecordTable('log')">📑 일지 기록표</button>
       <button type="button" class="record-subnav-btn" data-record-view="defect" onclick="showRecordTable('defect')">🚨 부적합 기록표</button>
@@ -1440,7 +1485,6 @@ html:has(#iosPanel[open]){overflow:hidden}
 <div class="brush-bar" id="eqTools">
 <div id="eqRooms"><button data-room="0" onclick="eqJump(0)">전체</button><button data-room="3" onclick="eqJump(3)">3룸</button><button data-room="2" onclick="eqJump(2)">2룸</button><button data-room="1" onclick="eqJump(1)">1룸</button><button data-room="4" onclick="eqJump(4)">4룸</button></div>
 <div id="eqCounts">      <button type="button" class="brush-btn st-본설비 selected" data-brush="본설비" onclick="selectBrush('본설비', this)">본설비<b>0</b></button>      <button type="button" class="brush-btn st-비가동" data-brush="비가동" onclick="selectBrush('비가동', this)">비가동<b>0</b></button>      <button type="button" class="brush-btn st-재검" data-brush="재검" onclick="selectBrush('재검', this)">재검<b>0</b></button>      <button type="button" class="brush-btn st-초물대기" data-brush="초물대기" onclick="selectBrush('초물대기', this)">초물대기<b>0</b></button>      <button type="button" class="brush-btn st-마감" data-brush="마감" onclick="selectBrush('마감', this)">마감<b>0</b></button>      <button type="button" class="brush-btn" data-brush="" onclick="selectBrush('', this)">못봄<b>0</b></button></div>
-<div id="eqOps">      <button type="button" id="equipLockBtn" class="brush-btn lock-toggle-btn" onclick="toggleEquipLock()" style="background:#e2e8f0; color:#0f172a; border-color:#64748b;">🔓 방지 OFF</button><button class="btn" id="eqFocus" aria-pressed="false" onclick="eqHighlight()">못봄 강조</button><button class="btn" id="eqUndo" onclick="eqUndoLast()">↶ 실행 취소</button><button class="btn btn-danger" onclick="requestResetEquip()">초기화</button></div>
 </div>
 <div id="eqInfo"><strong id="eqTotal"></strong><br>상태 선택 후 호기를 눌러 변경</div>
     <div class="card">
@@ -1479,7 +1523,6 @@ html:has(#iosPanel[open]){overflow:hidden}
       <div class="card-header">
         <span class="card-title">📋 룸별 인수인계 (비가동 · 못봄 자동정리)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button class="btn btn-danger btn-sm" onclick="requestResetHandoverWatch()">🗑️ 비가동·핀주의 초기화</button>
           <button class="btn btn-primary btn-sm" onclick="copyAllHandover()">📋 전체 룸 복사</button>
         </div>
       </div>
@@ -1573,20 +1616,10 @@ let currentBrush = '본설비';
 let equipLockOn = true;
 
 function updateEquipLockUI() {
-  const btns = document.querySelectorAll('.lock-toggle-btn');
-  btns.forEach(btn => {
-    if (equipLockOn) {
-      btn.textContent = '🔒 방지 ON';
-      btn.style.background = '#fee2e2';
-      btn.style.color = '#991b1b';
-      btn.style.borderColor = '#ef4444';
-    } else {
-      btn.textContent = '🔓 방지 OFF';
-      btn.style.background = '#e2e8f0';
-      btn.style.color = '#0f172a';
-      btn.style.borderColor = '#64748b';
-    }
-  });
+  const btn = document.getElementById('workLockBtn');
+  if (!btn) return;
+  btn.textContent = equipLockOn ? '방지 ON' : '방지 OFF';
+  btn.setAttribute('aria-pressed', String(equipLockOn));
 }
 
 function setEquipLockState(targetOn, toastMsg = '') {
@@ -1821,42 +1854,6 @@ function switchTab(tab, btn, preserveLogForm = false) {
   if (tab === 'log') { if (!preserveLogForm) resetLogEntryForm(); }
   if (tab === 'defect') { refreshWorkDateFields(); renderDefects(); }
   if (tab === 'records') { renderLogs(); renderDefects(); showRecordTable('log'); }
-}
-
-function requestResetLogs() {
-  openConfirmModal(
-    '🗑️ 일지 초기화',
-    '작성된 일지만 초기화합니다. 체크해 둔 설비현황은 그대로 유지됩니다. 계속하시겠습니까?',
-    executeResetLogs
-  );
-}
-
-function executeResetLogs() {
-  logEntries = [];
-  localStorage.removeItem('bbt_log_entries');
-  localStorage.removeItem(WORK_DATE_KEY);
-  sharedWorkDate = '';
-  linkedDefectDate = '';
-  refreshWorkDateFields();
-  renderLogs();
-  showToast('일지가 초기화되었습니다. (설비현황 유지됨)');
-}
-
-function requestResetEquip() {
-  openConfirmModal(
-    '🗑️ 설비 초기화',
-    '체크해 둔 설비 상태와 실행 취소 내역을 초기화합니다. 일지는 유지됩니다. 계속하시겠습니까?',
-    executeResetEquip
-  );
-}
-
-function executeResetEquip() {
-  eqHistory=[];
-  equipStatus = {};
-  localStorage.removeItem('bbt_equip_status');
-  renderAllEquipGrids();
-  renderHandover();
-  showToast('설비현황이 초기화되었습니다. (일지 유지됨)');
 }
 
 // 업무보고 붙여넣기 파싱 및 검색
@@ -2369,8 +2366,6 @@ function applyFirstLogWorkDate(iso) {
   localStorage.setItem(WORK_DATE_KEY, iso);
   localStorage.setItem('bbt_log_entries', JSON.stringify(logEntries));
   localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
-  const filter = document.getElementById('logDateFilter');
-  if (filter?.value) filter.value = iso;
   refreshWorkDateFields();
   renderLogs();
   renderDefects();
@@ -2451,12 +2446,6 @@ function syncLogFreqWithWorker(workerName) {
   }
 }
 
-function clearLogDateFilter() {
-  const el = document.getElementById('logDateFilter');
-  if (el) el.value = '';
-  renderLogs();
-}
-
 function saveLogEntry() {
   const client = document.getElementById('logClient').value.trim();
   const model = document.getElementById('logModel').value.trim();
@@ -2512,7 +2501,6 @@ function saveLogEntry() {
   }
 
   if (equip) {
-    eqHistory=eqHistory.filter(h=>h.id!==equip);
     equipStatus[equip] = '본설비';
     localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
   }
@@ -2586,23 +2574,131 @@ function updateLogCell(id, field, value) {
 }
 
 
+const excelTrackingViews = {
+  log: { body:'logTableBody', mode:'all' },
+  KCC: { body:'kccDefectTableBody', count:'kccDefectCount', mode:'all' },
+  DDE: { body:'ddeDefectTableBody', count:'ddeDefectCount', mode:'all' }
+};
+
+function isExcelReflected(row) { return row.excelReflected === true; }
+
+function excelReflectedBadge(row) {
+  return isExcelReflected(row)
+    ? '<span class="excel-done-chip" title="엑셀 반영 완료" aria-label="엑셀 반영 완료">완료</span>'
+    : '';
+}
+
+function getExcelScope(group) {
+  return group === 'log' ? logEntries : getEntriesByGroup(group);
+}
+
+function renderExcelTrackGroup(group) {
+  if (group === 'log') renderLogs();
+  else {
+    const view = excelTrackingViews[group];
+    renderClientDefectTable(group, view.count, view.body);
+  }
+}
+
+function refreshExcelTrackTools(group, clearHeader = false) {
+  const view = excelTrackingViews[group];
+  const toolbar = document.getElementById('excel-track-' + group);
+  if (!view || !toolbar) return;
+  const rows = getExcelScope(group);
+  const checked = new Set(getSelectedIds(view.body));
+  const selected = rows.filter(row => checked.has(Number(row.id)));
+  const done = rows.filter(isExcelReflected).length;
+  for (const button of toolbar.querySelectorAll('[data-excel-filter]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.excelFilter === view.mode));
+  }
+  toolbar.querySelector('.excel-track-done').disabled = !selected.some(r => !isExcelReflected(r));
+  toolbar.querySelector('.excel-track-undo').disabled = !selected.some(isExcelReflected);
+  toolbar.querySelector('.excel-track-count').textContent = '미반영 ' + (rows.length - done) + ' · 완료 ' + done;
+  const table = document.getElementById(view.body)?.closest('table');
+  const header = table?.querySelector('thead input[type=checkbox]');
+  if (header) {
+    const visible = table.querySelectorAll('tbody .row-select').length;
+    header.checked = !clearHeader && visible > 0 && checked.size === visible;
+    header.indeterminate = !clearHeader && checked.size > 0 && checked.size < visible;
+  }
+}
+
+function setExcelView(group, mode) {
+  const view = excelTrackingViews[group];
+  if (!view || !['all','pending','done'].includes(mode) || view.mode === mode) return;
+  view.mode = mode;
+  renderExcelTrackGroup(group);
+}
+
+function inExcelView(row, group) {
+  const mode = excelTrackingViews[group].mode;
+  if (mode === 'pending') return !isExcelReflected(row);
+  if (mode === 'done') return isExcelReflected(row);
+  return true;
+}
+
+function emptyExcelViewMessage(group, defaultMessage) {
+  const mode = excelTrackingViews[group].mode;
+  if (mode === 'done') return '반영 완료된 기록이 없어요.';
+  if (mode === 'pending') return '미반영 기록이 없어요.';
+  return defaultMessage;
+}
+
+function setSelectedExcelStatus(group, done) {
+  const view = excelTrackingViews[group];
+  const ids = new Set(getSelectedIds(view.body));
+  const changes = new Set(getExcelScope(group).filter(row =>
+    ids.has(Number(row.id)) && isExcelReflected(row) !== done
+  ).map(row => Number(row.id)));
+  if (!changes.size) return;
+  const isLog = group === 'log';
+  const rows = isLog ? logEntries : defectEntries;
+  const updated = rows.map(row => {
+    if (!changes.has(Number(row.id)) || (!isLog && resolveDefectGroup(row.clientGroup,row.lot,row.model) !== group)) return row;
+    const copy = {...row};
+    if (done) copy.excelReflected = true;
+    else delete copy.excelReflected;
+    return copy;
+  });
+  try {
+    localStorage.setItem(isLog ? 'bbt_log_entries' : 'bbt_defect_entries', JSON.stringify(updated));
+  } catch (_) {
+    showToast('기기에 표시를 저장하지 못했어요.');
+    return;
+  }
+  if (isLog) logEntries = updated;
+  else defectEntries = updated;
+  if (done) view.mode = 'pending';
+  renderExcelTrackGroup(group);
+  if (done) document.querySelector('#excel-track-' + group + ' [data-excel-filter="pending"]')?.focus({preventScroll:true});
+  showToast(changes.size + '건 ' + (done ? '엑셀 반영 완료로 표시했어요.' : '반영 완료 표시를 취소했어요.'));
+}
+
+function refreshExcelTrackForBody(tbodyId) {
+  const group = Object.keys(excelTrackingViews).find(k => excelTrackingViews[k].body === tbodyId);
+  if (group) refreshExcelTrackTools(group);
+}
+
+document.addEventListener('change', event => {
+  if (event.target.matches?.('input.row-select')) refreshExcelTrackForBody(event.target.closest('tbody')?.id);
+});
+
 function renderLogs() {
   const tbody = document.getElementById('logTableBody');
-  const filterValue = document.getElementById('logDateFilter')?.value || '';
-  const filterDate = filterValue ? formatMonthDay(filterValue) : '';
-  const filtered = filterDate ? logEntries.filter(item => formatMonthDay(item.date) === filterDate) : logEntries;
+  const scope = getExcelScope('log');
+  const filtered = scope.filter(row => inExcelView(row,'log'));
   document.getElementById('logCount').textContent = filtered.length;
-  const meta = document.getElementById('logFilterMeta');
-  if (meta) meta.textContent = filterDate ? `전체 ${logEntries.length}건 중 ${filtered.length}건 표시` : `전체 ${logEntries.length}건`;
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="17" style="text-align:center; color:#94a3b8; padding:16px;">해당 날짜에 저장된 일지가 없습니다.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" style="text-align:center; color:var(--muted); padding:16px;">' +
+      emptyExcelViewMessage('log','저장된 일지가 없습니다.') + '</td></tr>';
+    refreshExcelTrackTools('log', true);
     return;
   }
   const ordered = [...filtered].reverse();
   const disAttr = equipLockOn ? ' disabled' : '';
   tbody.innerHTML = ordered.map(item => `
     <tr data-record-kind="log" data-record-id="${item.id}">
-      <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="일지 선택" style="width:16px;height:16px;"></td>
+      <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="일지 선택" style="width:16px;height:16px;">${excelReflectedBadge(item)}</td>
       <td><input class="cell-input"${disAttr}${item === firstLogRecord() ? ' title="첫 일지 날짜 · 바꾸면 일지와 부적합 날짜에 적용"' : ' readonly aria-label="첫 일지가 기준인 날짜"'} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateLogCell(${item.id},'date',this.value); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:54px; text-align:center;" value="${escapeHtml(item.client)}" onchange="updateLogCell(${item.id},'client',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:110px;" value="${escapeHtml(item.model)}" onchange="updateLogCell(${item.id},'model',this.value)"></td>
@@ -2621,6 +2717,7 @@ function renderLogs() {
       <td style="text-align:center; padding:0 4px;"><button class="btn btn-sm" style="color:#ef4444; border-color:#fecaca;" onclick="deleteLog(${item.id})">✕</button></td>
     </tr>
   `).join('');
+  refreshExcelTrackTools('log', true);
 }
 
 function deleteLog(id) {
@@ -2637,6 +2734,7 @@ function toggleAllTableRows(tbodyId, checked) {
   const tbody = document.getElementById(tbodyId);
   if (!tbody) return;
   tbody.querySelectorAll('input.row-select').forEach(cb => { cb.checked = checked; });
+  refreshExcelTrackForBody(tbodyId);
 }
 
 function getSelectedIds(tbodyId) {
@@ -2691,7 +2789,6 @@ const eqIds=r=>ROOM_LAYOUTS[r].rows.flat().filter(v=>v&&v!=='BLOCKED');
 const allMachines=[...new Set(eqRooms.flatMap(eqIds))];
 
 
-let eqHistory=[],eqFocusOn=false;
 const eqTool=eqEl('eqTools'),eqPage=eqEl('page-equip');
 const appHead=document.querySelector('.app-header');
 new ResizeObserver(()=>eqPage.style.setProperty('--headH',appHead.offsetHeight+'px')).observe(appHead);
@@ -2724,16 +2821,9 @@ function eqUpdate(){
  if(!p){p=document.createElement('span');p.className='eqProgress';box.querySelector('.card-header').append(p)}
  p.textContent='확인 '+ids.filter(x=>equipStatus[x]).length+' / '+ids.length;
  }
- eqEl('eqUndo').disabled=!eqHistory.length||equipLockOn;
- eqEl('eqUndo').title=eqHistory.length?'직전 작업 취소 · '+eqHistory.at(-1).id:'취소할 작업 없음';
  eqTrack();
 }
-function eqHighlight(){
- eqFocusOn=!eqFocusOn;eqPage.classList.toggle('focusMissing',eqFocusOn);
- eqEl('eqFocus').setAttribute('aria-pressed',String(eqFocusOn));
- eqEl('eqFocus').textContent=eqFocusOn?'강조 해제':'못봄 강조';
-}
-function eqChange(id,value,undo=false){
+function eqChange(id,value){
  if(equipLockOn){showToast('방지 OFF 후 변경할 수 있어요.');return false}
  const obj=equipStatus,old=obj[id]||'';
  if(old===value)return true;
@@ -2742,12 +2832,7 @@ function eqChange(id,value,undo=false){
  try{localStorage.setItem('bbt_equip_status',JSON.stringify(next))}
  catch{showToast('저장 실패 · 기기 저장 공간을 확인하세요.');return false}
  equipStatus=next;
- if(undo)eqHistory.pop();else{eqHistory.push({id,old});if(eqHistory.length>50)eqHistory.shift()}
  renderAllEquipGrids();return true;
-}
-function eqUndoLast(){
- const h=eqHistory.at(-1);
- if(h&&eqChange(h.id,h.old,true))showToast(h.id+' · '+((h.old||'못봄'))+' 복원');
 }
 eqPage.addEventListener('keydown',e=>{const c=e.target.closest('[data-eqid]');if(c&&['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)toggleEquipStatus(c.dataset.eqid)}});
 
@@ -3024,32 +3109,7 @@ function syncWatchlistFromDefects() {
   }
 }
 
-function requestResetHandoverWatch() {
-  openConfirmModal(
-    '🗑️ 비가동·핀주의 초기화',
-    '인수인계의 비가동 호기와 핀덴트·핀마크 주의 기록을 한 번에 초기화하시겠습니까? (부적합 표 기록은 유지됩니다)',
-    () => {
-      executeResetHandoverWatch();
-    }
-  );
-}
 
-function executeResetHandoverWatch() {
-  eqHistory=[];
-  handoverClearedAt = Date.now();
-  localStorage.setItem('bbt_handover_cleared_at', String(handoverClearedAt));
-  handoverPinWatchlist = [];
-  localStorage.setItem('bbt_handover_pin_watchlist', JSON.stringify(handoverPinWatchlist));
-  for (const [eq, st] of Object.entries(equipStatus || {})) {
-    if (st === '비가동') {
-      delete equipStatus[eq];
-    }
-  }
-  localStorage.setItem('bbt_equip_status', JSON.stringify(equipStatus));
-  renderAllEquipGrids();
-  renderHandover();
-  showToast('비가동·핀덴트·핀마크 주의가 초기화되었습니다.');
-}
 
 function resolveDefectGroup(clientVal, lotVal = '', modelVal = '') {
   const c = String(clientVal || '').trim().toUpperCase();
@@ -3424,25 +3484,6 @@ function getEntriesByGroup(group) {
   return defectEntries.filter(item => resolveDefectGroup(item.clientGroup, item.lot, item.model) === group);
 }
 
-function clearClientDefects(group) {
-  const label = getDefectGroupLabel(group);
-  const groupItems = getEntriesByGroup(group);
-  if (groupItems.length === 0) {
-    showToast(`비울 ${label} 부적합 내역이 없습니다.`);
-    return;
-  }
-  openConfirmModal(
-    `🗑️ ${label} 부적합 내역 비우기`,
-    `저장된 ${label} 부적합 내역을 모두 삭제하시겠습니까?`,
-    () => {
-      defectEntries = defectEntries.filter(item => resolveDefectGroup(item.clientGroup, item.lot, item.model) !== group);
-      localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
-      renderDefects();
-      showToast(`${label} 부적합 내역이 비워졌습니다.`);
-    }
-  );
-}
-
 const DEFAULT_DEFECT_TYPES = ['핀덴트','핀마크','찍힘/눌림','조건오적용','표준미준수','자주검사누락','G/B표준','정상'];
 let customDefectTypes = JSON.parse(localStorage.getItem('bbt_custom_defect_types') || '[]');
 
@@ -3576,6 +3617,7 @@ function saveDefectFollowup(sourceId) {
     actionDetail,
     followUpOf: Number(source.id)
   };
+  delete followup.excelReflected;
   defectEntries.unshift(followup);
   recordHandoverPinWatch(followup);
   localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
@@ -3618,18 +3660,21 @@ function renderClientDefectTable(group, countId, tbodyId) {
   const countEl = document.getElementById(countId);
   const tbody = document.getElementById(tbodyId);
   if (!tbody) return;
-  if (countEl) countEl.textContent = list.length;
+  const ordered = orderDefectEntriesForDisplay(list)
+    .filter(row => inExcelView(row,group));
+  if (countEl) countEl.textContent = ordered.length;
 
-  if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="28" style="text-align:center; color:#94a3b8; padding:16px;">저장된 ${label} 부적합 내역이 없습니다.</td></tr>`;
+  if (ordered.length === 0) {
+    const message = emptyExcelViewMessage(group, `저장된 ${label} 부적합 내역이 없습니다.`);
+    tbody.innerHTML = `<tr><td colspan="28" style="text-align:center; color:var(--muted); padding:16px;">${message}</td></tr>`;
+    refreshExcelTrackTools(group, true);
     return;
   }
 
-  const ordered = orderDefectEntriesForDisplay(list);
   const disAttr = equipLockOn ? ' disabled' : '';
   tbody.innerHTML = ordered.map(item => `
     <tr data-record-kind="defect" data-record-id="${item.id}">
-      <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="부적합 선택" style="width:16px;height:16px;"></td>
+      <td style="text-align:center;"><input class="row-select" type="checkbox" data-row-id="${item.id}" aria-label="부적합 선택" style="width:16px;height:16px;">${excelReflectedBadge(item)}</td>
       <td><input class="cell-input"${disAttr}${firstLogWorkDate() ? ' readonly aria-label="첫 일지가 기준인 날짜"' : ''} style="width:66px; text-align:center;" value="${escapeHtml(formatMonthDay(item.date))}" onchange="updateDefectCell(${item.id},'date',this.value); this.value=formatMonthDay(this.value);"></td>
       <td><input class="cell-input"${disAttr} style="width:105px;" value="${escapeHtml(item.model)}" onchange="updateDefectCell(${item.id},'model',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:128px; font-family:monospace;" value="${escapeHtml(item.lot)}" onchange="updateDefectCell(${item.id},'lot',this.value)"></td>
@@ -3664,6 +3709,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
       <td style="text-align:center; padding:0 4px;"><button class="btn btn-sm"${disAttr} style="color:#ef4444; border-color:#fecaca;" onclick="deleteDefect(${item.id})">✕</button></td>
     </tr>
   `).join('');
+  refreshExcelTrackTools(group, true);
 }
 
 function renderDefects() {
@@ -3811,7 +3857,7 @@ function start(title,danger=false){
  if(!danger)button(top,'×',()=>panel.close(),'x').setAttribute('aria-label','닫기');
 }
 panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}});
-const titles={logDate:'작업일',logDateFilter:'조회 날짜',defDate:'부적합 발생일'};
+const titles={logDate:'작업일',defDate:'부적합 발생일'};
 function commit(n,val){
  const before=n.value;
  if(n.tagName==='SELECT')n.selectedIndex=val;else n.value=val;
@@ -3874,6 +3920,16 @@ document.addEventListener('keydown',e=>{
 },true);
 })();
 </script>
+<dialog id="workResetDialog" aria-labelledby="workResetHeading" aria-describedby="workResetDesc">
+  <h2 id="workResetHeading">업무기록 전체 초기화</h2>
+  <p id="workResetDesc">이 브라우저의 일지·부적합, 업무보고, 설비 체크, 룸별 인수인계와 엑셀 반영 표시를 모두 지워요. 필요한 기록은 먼저 백업해 주세요.</p>
+  <p>저장된 구글 스프레드시트 주소와 시트 원본, 화면 테마는 그대로예요.</p>
+  <p id="workResetStatus" role="status"></p>
+  <div class="work-reset-actions">
+    <button class="btn" id="workResetCancel" type="button" autofocus>취소</button>
+    <button class="btn btn-danger" id="workResetApply" type="button">전체 초기화</button>
+  </div>
+</dialog>
 <dialog id="workBackupDialog" aria-labelledby="workBackupHeading">
   <div class="backup-heading">
     <h2 id="workBackupHeading">백업 · 복원</h2>
@@ -3916,6 +3972,55 @@ document.addEventListener('keydown',e=>{
   let pending = null;
   let request = 0;
   const readStorage = () => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)]));
+  // Reset local working data only; never clear unrelated storage, the Google Sheet address, or theme.
+  const resetKeys = keys.filter(key => key !== 'bbt_gsheet_url' && key !== 'bbt_dark_mode_v1');
+  const resetDialog = el('workResetDialog');
+  let resetSnapshot = null;
+  el('workResetOpen').addEventListener('click', () => {
+    if (resetDialog.open) return;
+    try {
+      resetSnapshot = Object.fromEntries(resetKeys.map(key => [key, localStorage.getItem(key)]));
+    } catch (_) {
+      showToast('저장된 기록을 읽을 수 없어 초기화하지 않았어요.');
+      return;
+    }
+    el('workResetStatus').textContent = '';
+    el('workResetApply').disabled = false;
+    resetDialog.showModal();
+    el('workResetCancel').focus();
+  });
+  el('workResetCancel').addEventListener('click', () => resetDialog.close());
+  resetDialog.addEventListener('close', () => { if (!resetDialog.open) resetSnapshot = null; });
+  el('workResetApply').addEventListener('click', () => {
+    if (!resetDialog.open || !resetSnapshot) return;
+    const snapshot = resetSnapshot;
+    const removed = [];
+    try {
+      if (resetKeys.some(key => localStorage.getItem(key) !== snapshot[key])) {
+        el('workResetStatus').textContent = '확인 창을 연 뒤 기록이 바뀌었어요. 취소하고 다시 확인해 주세요.';
+        el('workResetApply').disabled = true;
+        return;
+      }
+      for (const key of resetKeys) {
+        if (snapshot[key] === null) continue;
+        localStorage.removeItem(key);
+        removed.push(key);
+      }
+    } catch (_) {
+      let restored = true;
+      for (const key of removed) {
+        try { localStorage.setItem(key,snapshot[key]); }
+        catch (_) { restored = false; }
+      }
+      el('workResetStatus').textContent = restored ? '초기화하지 못했어요. 기존 기록은 그대로예요.' :
+        '저장 문제가 생겼어요. 화면을 닫기 전에 기록을 확인해 주세요.';
+      return;
+    }
+    resetSnapshot = null;
+    el('workResetApply').disabled = true;
+    try { sessionStorage.setItem('bbt_work_just_reset','1'); } catch (_) {}
+    location.reload();
+  });
   const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const isScalar = v => v === null || ['string','number','boolean'].includes(typeof v);
   const isRecord = v => isObject(v) && Object.entries(v).every(([k, val]) =>
@@ -4050,6 +4155,10 @@ document.addEventListener('keydown',e=>{
     location.reload();
   });
   try {
+    if (sessionStorage.getItem('bbt_work_just_reset') === '1') {
+      sessionStorage.removeItem('bbt_work_just_reset');
+      document.addEventListener('DOMContentLoaded', () => showToast('업무기록을 초기화했어요. 구글 시트 주소는 그대로예요.'), {once:true});
+    }
     if (sessionStorage.getItem('bbt_backup_just_restored') === '1') {
       sessionStorage.removeItem('bbt_backup_just_restored');
       requestAnimationFrame(() => {
