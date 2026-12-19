@@ -2380,8 +2380,8 @@ function normalizeLotNumber(lot, client = '') {
   }
 
   if (isDde) {
-    if (!s.includes('-') && /^[A-Za-z0-9]{4,}\d{4}S$/i.test(s)) {
-      s = s.replace(/(\d{4}S)$/i, '-$1').toUpperCase();
+    if (!s.includes('-') && s.length > 7) {
+      s = s.slice(0, 7) + '-' + s.slice(7);
     }
   }
 
@@ -2653,11 +2653,10 @@ async function connectGoogleSheet() {
     embedWrap.style.display = 'block';
   }
 
-  const connected = await syncGoogleSheetData();
+  // Close immediately after accepting a valid sheet URL; CSV sync runs independently.
   const setup = document.getElementById('reportSetupContent');
-  if (connected && setup && setup.style.display !== 'none') {
-    toggleReportSetup();
-  }
+  if (setup && setup.style.display !== 'none') toggleReportSetup();
+  await syncGoogleSheetData();
 }
 
 function toggleGsheetEmbed() {
