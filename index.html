@@ -1640,8 +1640,8 @@ body.dark-mode #page-equip{
       </div>
       <div class="excel-track-tools" id="excel-track-log">
         <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
-          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="true" onclick="setExcelView('log', 'all')">전체</button>
-          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('log', 'pending')">미반영만</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="false" onclick="setExcelView('log', 'all')">전체</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="true" onclick="setExcelView('log', 'pending')">미반영만</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('log', 'done')">완료만</button>
         </div>
         <div class="work-selection-actions" aria-label="선택한 줄에 적용">
@@ -1870,8 +1870,8 @@ body.dark-mode #page-equip{
       </div>
       <div class="excel-track-tools" id="excel-track-KCC">
         <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
-          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="true" onclick="setExcelView('KCC', 'all')">전체</button>
-          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('KCC', 'pending')">미반영만</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="false" onclick="setExcelView('KCC', 'all')">전체</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="true" onclick="setExcelView('KCC', 'pending')">미반영만</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('KCC', 'done')">완료만</button>
         </div>
         <div class="work-selection-actions" aria-label="선택한 줄에 적용">
@@ -1937,8 +1937,8 @@ body.dark-mode #page-equip{
       </div>
       <div class="excel-track-tools" id="excel-track-DDE">
         <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
-          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="true" onclick="setExcelView('DDE', 'all')">전체</button>
-          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('DDE', 'pending')">미반영만</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="false" onclick="setExcelView('DDE', 'all')">전체</button>
+          <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="true" onclick="setExcelView('DDE', 'pending')">미반영만</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('DDE', 'done')">완료만</button>
         </div>
         <div class="work-selection-actions" aria-label="선택한 줄에 적용">
@@ -2306,6 +2306,10 @@ function showRecordTable(which) {
   if (!log || !defect) return;
 
   const showDefect = which === 'defect';
+  // 기록표 진입 시 미반영만 기본 표시
+  for (const group of (showDefect ? ['KCC', 'DDE'] : ['log'])) {
+    excelTrackingViews[group].mode = 'pending';
+  }
   // hidden 속성과 inline display를 함께 갱신해 모바일 웹뷰에서도 확실히 전환
   log.hidden = showDefect;
   defect.hidden = !showDefect;
@@ -3108,9 +3112,9 @@ function updateLogCell(id, field, value) {
 
 
 const excelTrackingViews = {
-  log: { body:'logTableBody', mode:'all' },
-  KCC: { body:'kccDefectTableBody', count:'kccDefectCount', mode:'all' },
-  DDE: { body:'ddeDefectTableBody', count:'ddeDefectCount', mode:'all' }
+  log: { body:'logTableBody', mode:'pending' },
+  KCC: { body:'kccDefectTableBody', count:'kccDefectCount', mode:'pending' },
+  DDE: { body:'ddeDefectTableBody', count:'ddeDefectCount', mode:'pending' }
 };
 
 function isExcelReflected(row) { return row.excelReflected === true; }
@@ -3223,7 +3227,7 @@ function setSelectedExcelStatus(group, done) {
   }
   if (isLog) logEntries = updated;
   else defectEntries = updated;
-  if (done) view.mode = 'pending';
+  view.mode = 'pending';
   renderExcelTrackGroup(group);
   if (done) document.querySelector('#excel-track-' + group + ' [data-excel-filter="pending"]')?.focus({preventScroll:true});
   showToast(changes.size + '건 ' + (done ? '엑셀 반영 완료로 표시했어요.' : '반영 완료 표시를 취소했어요.'));
