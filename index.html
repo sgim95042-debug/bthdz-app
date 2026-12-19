@@ -1432,7 +1432,7 @@ body.dark-mode #page-equip{
   <div id="page-report" class="page active">
     <section class="work-start" aria-labelledby="workStartTitle">
       <div class="work-start-heading"><div><span class="work-kicker">WORKSPACE</span><h2 id="workStartTitle">교대 업무</h2></div>
-        <button class="work-outline" type="button" onclick="document.getElementById('workSourceCard').scrollIntoView({block:'start'})">시트 관리 ↓</button>
+        <button class="work-outline" type="button" onclick="if(document.getElementById('reportSetupContent').style.display==='none') toggleReportSetup(); document.getElementById('workSourceCard').scrollIntoView({block:'start',behavior:'smooth'})">시트 관리 ↓</button>
       </div>
       <div class="work-shortcuts">
         <button type="button" class="work-shortcut" onclick="openWorkShortcut('log')"><span aria-hidden="true">＋</span><strong>일지 작성</strong><small>새 검사 일지</small></button>
@@ -1440,32 +1440,14 @@ body.dark-mode #page-equip{
         <button type="button" class="work-shortcut" onclick="openWorkShortcut('pendingDefect')"><span aria-hidden="true">▦</span><strong>미반영 부적합</strong><small id="workStartDefects">0건</small></button>
       </div>
     </section>
-    <div class="card" id="workLookupCard">
-      <div class="card-header">
-        <span class="card-title">🔍 엑셀 원본 그대로 조회 (<span id="rawPasteMeta">0행 × 0열</span> / 검색 <span id="reportCount">0</span>행)</span>
-        <button class="btn btn-sm" onclick="clearReportSearch()">검색 지우기</button>
-      </div>
-      <input type="text" id="reportSearchInput" placeholder="로트번호, 모델명, 고객사, 호기 등 엑셀 내용 검색 (예: B78887, 4HN, DDE)" oninput="handleReportSearch()" style="margin-bottom:8px;">
-      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">
-        엑셀에서 복사한 칸 위치(열·빈칸) 그대로 표시되며, 검색어 입력 시 해당 행만 바로 조회됩니다.
-      </div>
-      <div id="rawPasteWrap" class="raw-paste-wrap" style="max-height:64vh;">
-        <table class="raw-paste-table">
-          <thead id="rawPasteThead"></thead>
-          <tbody id="rawPasteTbody">
-            <tr><td style="text-align:center; color:#94a3b8; padding:18px;">아래에서 구글 스프레드시트를 연결하거나 새로고침해 데이터를 불러와 주세요.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
     <div class="card" id="workSourceCard">
       <div class="card-header">
         <span class="card-title">📄 업무보고 (구글 스프레드시트)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button class="btn btn-sm" id="reportSetupToggleBtn" onclick="toggleReportSetup()">접기 ▲</button>
+          <button class="btn btn-sm" id="reportSetupToggleBtn" onclick="toggleReportSetup()">펼치기 ▼</button>
         </div>
       </div>
-      <div id="reportSetupContent">
+      <div id="reportSetupContent" style="display:none;">
       <div class="file-drop-box" style="border-color:var(--box-green-border); background:var(--box-green-bg);">
         <div style="font-size:12px; font-weight:800; color:var(--box-green-text); margin-bottom:4px;">📗 구글 스프레드시트 시트 직접 연결 (보기 · 자동동기화 검색)</div>
         <div style="font-size:11px; color:var(--text); margin-bottom:6px;">
@@ -1488,6 +1470,24 @@ body.dark-mode #page-equip{
       <div style="display:flex; justify-content:flex-end; margin-top:6px;">
         <button class="btn btn-danger btn-sm" onclick="clearReport()">업무보고 비우기</button>
       </div>
+      </div>
+    </div>
+    <div class="card" id="workLookupCard">
+      <div class="card-header">
+        <span class="card-title">🔍 엑셀 원본 그대로 조회 (<span id="rawPasteMeta">0행 × 0열</span> / 검색 <span id="reportCount">0</span>행)</span>
+        <button class="btn btn-sm" onclick="clearReportSearch()">검색 지우기</button>
+      </div>
+      <input type="text" id="reportSearchInput" placeholder="로트번호, 모델명, 고객사, 호기 등 엑셀 내용 검색 (예: B78887, 4HN, DDE)" oninput="handleReportSearch()" style="margin-bottom:8px;">
+      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">
+        엑셀에서 복사한 칸 위치(열·빈칸) 그대로 표시되며, 검색어 입력 시 해당 행만 바로 조회됩니다.
+      </div>
+      <div id="rawPasteWrap" class="raw-paste-wrap" style="max-height:64vh;">
+        <table class="raw-paste-table">
+          <thead id="rawPasteThead"></thead>
+          <tbody id="rawPasteTbody">
+            <tr><td style="text-align:center; color:#94a3b8; padding:18px;">아래에서 구글 스프레드시트를 연결하거나 새로고침해 데이터를 불러와 주세요.</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -2635,7 +2635,7 @@ function parseGoogleSheetUrl(rawUrl) {
   return { sheetId, gid };
 }
 
-function connectGoogleSheet() {
+async function connectGoogleSheet() {
   const inp = document.getElementById('gsheetUrlInput');
   const raw = inp ? inp.value.trim() : '';
   const { sheetId, gid } = parseGoogleSheetUrl(raw);
@@ -2653,7 +2653,11 @@ function connectGoogleSheet() {
     embedWrap.style.display = 'block';
   }
 
-  syncGoogleSheetData();
+  const connected = await syncGoogleSheetData();
+  const setup = document.getElementById('reportSetupContent');
+  if (connected && setup && setup.style.display !== 'none') {
+    toggleReportSetup();
+  }
 }
 
 function toggleGsheetEmbed() {
@@ -2757,6 +2761,7 @@ async function syncGoogleSheetData() {
       try { localStorage.setItem('bbt_raw_excel_rows', JSON.stringify(rawExcelRows)); } catch (e) {}
       renderRawPasteGrid();
       showToast(`구글 시트 동기화 완료! (${rows.length}행 불러옴)`);
+      return true;
     }
   } catch (err) {
     console.warn(err);
