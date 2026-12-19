@@ -1395,6 +1395,25 @@ body.dark-mode #page-equip{
   #page-equip #eqCounts{gap:4px}
 }
 </style>
+<style id="equipment-fixed-typography">
+/* Keep equipment labels identical regardless of status. */
+#page-equip .room-grid [data-eqid],
+#page-equip .room-grid [data-eqid].missing {
+  -webkit-text-size-adjust: none; text-size-adjust: none;
+}
+#page-equip .room-grid [data-eqid] .eq-name,
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name,
+#page-equip .room-grid [data-eqid].missing .eq-name {
+  font-size:clamp(9.5px,2.2vw,11px); font-weight:820;
+  line-height:1.1; letter-spacing:-.2px; padding:0;
+}
+#page-equip .room-grid [data-eqid] .eq-stat,
+#page-equip .room-grid [data-eqid].missing .eq-stat {
+  font-size:clamp(8.5px,2.05vw,10px); font-weight:760;
+  line-height:1.1; letter-spacing:-.22px; padding:0;
+}
+#page-equip .room-grid [data-eqid] .eq-stat span {font-size:inherit; font-weight:inherit; line-height:inherit;}
+</style>
 </head>
 <body>
 
