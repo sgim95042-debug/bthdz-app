@@ -907,6 +907,494 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
  #appContent .work-header-actions{flex:1 0 100%;margin-left:0}
 }
 </style>
+<style id="work-ios-refined">
+/* iPhone-inspired visual layer. Existing workflow and storage are untouched. */
+:root{
+  --bg:#f2f4f8;--card:#fff;--text:#182131;--muted:#59667a;--border:#dce2ec;
+  --primary:#0866ce;--pick:#0866ce;--tint:#e6f0ff;--soft:#edf1f7;
+  --surface-head:#edf2f8;--surface-sub:#f3f5f9;--surface-row-alt:#f8faff;
+  --input-bg:#f1f4f8;--bar:#f9fbfff0;--sheet:#fcfdff;--fog:#1b2c4960;
+  --box-green-border:#dce8f9;--box-green-bg:#eff5fd;--box-green-text:#245b9c;
+  --ios-shadow:0 3px 14px #22385d09;--ios-nav-shadow:0 7px 24px #22385821;
+  --ios-segment:#e9edf4;--ios-action:#075fbd;--ios-action-ink:#fff;
+}
+body.dark-mode{
+  --bg:#101319;--card:#1c212c;--text:#f1f4fb;--muted:#b3bed2;--border:#394356;
+  --primary:#97c9ff;--pick:#a2ccff;--tint:#263a56;--soft:#272f3e;
+  --surface-head:#2a3446;--surface-sub:#232b38;--surface-row-alt:#222937;
+  --input-bg:#262f40;--bar:#171d28f5;--sheet:#202836;--fog:#060910b8;
+  --box-green-border:#3a5271;--box-green-bg:#253249;--box-green-text:#bed9ff;
+  --ios-shadow:0 4px 16px #0003;--ios-nav-shadow:0 7px 28px #0006;
+  --ios-segment:#2a3445;--ios-action:#315d8c;--ios-action-ink:#f6f9ff;
+}
+html body{background:var(--bg);padding-bottom:calc(102px + env(safe-area-inset-bottom));color:var(--text)}
+#appContent .app-header{
+  padding:10px max(13px,calc((100vw - 950px)/2));
+  gap:9px;align-items:center;border-bottom:1px solid var(--border);background:var(--bar);
+}
+#appContent .app-header-title{
+  color:var(--text);font-size:clamp(23px,4.5vw,29px);font-weight:800;
+  letter-spacing:-1.05px;line-height:1.18;gap:8px;white-space:nowrap;
+}
+#appContent .app-header-title::before{width:26px;height:26px;flex-basis:26px;border-radius:9px;box-shadow:0 2px 5px #1967ce30}
+#appContent .work-header-actions{gap:5px}
+#appContent .work-header-actions .theme-toggle-btn{
+  border:1px solid var(--border);border-radius:100px;
+  min-height:33px;padding:5px 10px;font-size:11px;font-weight:690;
+  line-height:1.1;white-space:nowrap;
+}
+@media(max-width:460px){
+  #appContent .app-header{flex-wrap:wrap;row-gap:7px}
+  #appContent .app-header-title{flex:1 0 100%;font-size:25px}
+  #appContent .work-header-actions{flex:1 0 100%;margin:0}
+}
+@media(max-width:345px){
+  #appContent .app-header{padding-inline:10px}
+  #appContent .work-header-actions .theme-toggle-btn{padding-inline:8px}
+}
+#appContent .top-nav{
+  width:min(calc(100% - 20px),560px);box-sizing:border-box;
+  padding:5px;gap:3px;background:var(--bar);border:1px solid var(--border);
+  outline:none;box-shadow:var(--ios-nav-shadow);
+}
+#appContent .top-nav .nav-btn{min-height:53px;border-radius:26px;letter-spacing:-.33px;font-weight:640}
+#appContent .top-nav .nav-btn.active{background:var(--tint);color:var(--pick);font-weight:770}
+#appContent .top-nav .nav-btn svg{width:21px;height:21px}
+#appContent .page{max-width:976px;padding:12px max(10px,min(2vw,16px));box-sizing:border-box}
+#appContent .card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:20px;padding:13px;box-shadow:var(--ios-shadow);
+}
+#appContent .card-header{padding-bottom:9px;margin-bottom:10px;gap:7px}
+#appContent .card-title{font-size:15px;font-weight:780;color:var(--text);line-height:1.3}
+#appContent .file-drop-box{border:1px solid var(--border);box-shadow:none}
+#appContent .card :is(input:not(.cell-input):not([type=checkbox]):not([type=radio]),textarea:not(.cell-input),select:not(.cell-input)){
+  background:var(--input-bg);border-color:var(--border);border-radius:11px;
+}
+#appContent .card .form-group label{font-size:12px;color:var(--muted);font-weight:660}
+#appContent :is(button,input,textarea,select):focus-visible,dialog :is(button,input):focus-visible{
+  outline:2px solid var(--primary);outline-offset:2px;
+}
+#appContent .btn-primary{background:var(--ios-action);color:var(--ios-action-ink)}
+/* Copy controls share the same blue as the active filters, without recoloring status warnings. */
+#appContent .btn-success{background:var(--tint);color:var(--pick)}
+#appContent #page-records .record-subnav{
+  background:var(--ios-segment);gap:2px;padding:4px;border-radius:14px;
+}
+#appContent #page-records .record-subnav-btn{border-radius:11px;color:var(--muted);padding:9px 5px}
+#appContent #page-records .record-subnav-btn.active{
+  color:var(--pick);background:var(--card);box-shadow:0 1px 4px #141e3420;
+}
+#appContent .excel-track-tools{
+  background:var(--surface-sub);border-color:var(--border);
+  padding:8px;gap:6px;border-radius:14px;
+}
+#appContent .excel-track-filters{
+  display:grid;grid-template-columns:repeat(3,auto);gap:2px;padding:3px;
+  background:var(--ios-segment);border-radius:11px;
+}
+#appContent .excel-track-filters .btn{
+  margin:0;border:0;border-radius:8px;
+  background:transparent;color:var(--muted);min-height:27px;padding-inline:8px;
+}
+#appContent .excel-track-filters .btn[aria-pressed="true"]{
+  background:var(--card);color:var(--pick);box-shadow:0 1px 3px #16213a20;
+}
+#appContent .excel-track-tools small{line-height:1.45}
+#appContent .excel-track-tools .excel-track-done:not(:disabled){background:var(--ios-action);color:var(--ios-action-ink)}
+#appContent .excel-track-tools .excel-track-undo:not(:disabled){color:var(--pick)}
+#appContent .excel-table-wrap{border:1px solid var(--border);border-radius:13px}
+#appContent .excel-table th:not(:first-child){background:var(--surface-head);color:var(--muted)}
+#appContent .excel-table .row-select,#appContent .excel-table thead input[type=checkbox]{accent-color:var(--primary)}
+#appContent .excel-table .excel-done-chip{border-radius:6px}
+#workBackupDialog,#workResetDialog{background:var(--sheet);border-radius:24px;box-shadow:0 14px 56px #0e1d3a45}
+#workBackupDialog::backdrop,#workResetDialog::backdrop{background:var(--fog);backdrop-filter:blur(5px)}
+@media(max-width:360px){#appContent .card{padding:11px}}
+@media(prefers-reduced-motion:reduce){#appContent *,dialog{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<style id="work-redesigned-layout">
+:root{--work-headspace:var(--work-header-height,58px);--work-nav-base:calc(77px + env(safe-area-inset-bottom));--work-accent-edge:#d9e6fa;--work-lead:#f6f9ff}
+body.dark-mode{--work-accent-edge:#425475;--work-lead:#212d42}
+#appContent .work-start{background:linear-gradient(135deg,var(--work-lead),var(--card) 82%);border:1px solid var(--work-accent-edge);border-radius:22px;padding:13px;margin-bottom:12px;box-shadow:var(--ios-shadow)}
+.work-start-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.work-kicker{display:block;font-size:9px;letter-spacing:.12em;font-weight:800;color:var(--pick)}
+.work-start-heading h2{font-size:23px;letter-spacing:-.9px;margin:2px 0 0;line-height:1.2}
+.work-outline{border:1px solid var(--border);border-radius:100px;padding:6px 9px;color:var(--pick);background:var(--card);font:inherit;font-weight:700;font-size:11px;min-height:31px}
+.work-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.work-shortcut{display:grid;justify-items:start;gap:4px;min-width:0;padding:9px 6px;border-radius:13px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.work-shortcut>span{display:grid;place-items:center;width:24px;height:24px;background:var(--tint);color:var(--pick);border-radius:8px;font-size:15px;font-weight:800}
+.work-shortcut strong{font-size:11.5px;line-height:1.35}
+.work-shortcut small{color:var(--muted);font-size:10px}
+.work-shortcut:hover,.work-shortcut:focus-visible{border-color:var(--pick)}
+#workSourceCard{scroll-margin-top:calc(var(--work-headspace) + 10px)}
+#workLookupCard #reportSearchInput{padding-left:12px;min-height:44px;border-radius:13px}
+#appContent .work-record-lead{background:var(--work-lead);border:1px solid var(--work-accent-edge);border-radius:16px;padding:10px 13px;margin-bottom:8px;display:grid;gap:3px}
+.work-record-lead strong{font-size:16px;letter-spacing:-.4px}
+.work-record-lead small{font-size:11px;color:var(--muted)}
+#appContent #page-records .excel-track-tools{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;
+ position:sticky;top:calc(var(--work-headspace) + 4px);z-index:6;background:var(--surface-head);
+ border:1px solid var(--border);box-shadow:0 3px 8px #161c2812;
+}
+#appContent .excel-track-filters{grid-column:1;justify-self:start}
+#appContent .excel-track-count{grid-column:2;grid-row:1;white-space:nowrap;margin:0}
+#appContent .work-selection-actions{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#appContent .work-selection-count{margin-left:auto;color:var(--pick);font-weight:750;font-size:11px}
+#appContent .excel-track-tools small{grid-column:1/-1}
+#appContent .excel-track-tools .work-copy-selected:not(:disabled){background:var(--tint);color:var(--pick)}
+#appContent :is(#page-log,#page-defect) :is(#logLot,#defLot){border-color:var(--work-accent-edge);background:var(--work-lead)}
+#appContent .work-save-dock{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ border:1px solid var(--border);background:var(--bar);border-radius:16px;padding:7px 9px;
+ box-shadow:var(--ios-shadow);margin-top:12px;
+}
+.work-save-dock>div{display:grid;gap:1px;min-width:0}
+.work-save-dock strong{font-size:12px}
+.work-save-dock small{font-size:10px;color:var(--muted)}
+#appContent .work-save-dock .btn{min-height:38px;padding-inline:12px;justify-content:center;min-width:96px;white-space:nowrap}
+@media(max-width:1059px){
+ #appContent :is(#page-log,#page-defect).active{padding-bottom:84px}
+ #appContent .work-save-dock{position:fixed;z-index:92;bottom:var(--work-nav-base);left:0;right:0;margin:0 auto;width:min(calc(100% - 20px),560px);box-sizing:border-box;backdrop-filter:blur(16px)}
+ #appContent :is(#page-log,#page-defect) :is(input,select,textarea){scroll-margin-bottom:162px}
+}
+@media(min-width:1060px){
+ html body{padding-bottom:30px}
+ #appContent .app-header{padding-inline:max(20px,calc((100vw - 1260px)/2))}
+ #appContent .top-nav{
+  left:max(16px,calc((100vw - 1260px)/2));right:auto;top:calc(var(--work-headspace) + 14px);bottom:auto;
+  width:153px;margin:0;display:flex;flex-direction:column;align-items:stretch;border-radius:18px;padding:6px;
+ }
+ #appContent .top-nav .nav-btn{flex:none;display:flex;flex-direction:row;justify-content:flex-start;gap:8px;padding:8px 10px;min-height:42px;font-size:13px;border-radius:12px}
+ #appContent .page{max-width:1052px;width:calc(100% - 190px);margin-left:max(181px,calc((100vw - 1260px)/2 + 165px));margin-right:0}
+ #appContent .work-shortcut{padding:10px 12px}
+ #appContent .work-save-dock{position:sticky;bottom:10px;z-index:92}
+ #appContent :is(#page-log,#page-defect) .form-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .toast{bottom:24px}
+}
+@media(max-width:365px){#appContent .excel-track-tools small{display:none}#appContent .excel-track-filters .btn{padding-inline:6px}}
+</style>
+<style id="equipment-polish">
+/* Equipment map only: keep the real room grid and equipment positions. */
+#page-equip{
+  --st-main:#fff1c9;--st-main-text:#785509;
+  --st-down:#e7efff;--st-down-text:#2457a0;
+  --st-recheck:#e8f4e3;--st-recheck-text:#315a29;
+  --st-first:#ffe6ee;--st-first-text:#ab1940;
+  --st-done:#e9edf3;--st-done-text:#49556b;
+  --eq-empty:#f0f3f7;--eq-tile:#fff;--eq-rule:#d8e1ee;--eq-tool:#f8faff;
+}
+body.dark-mode #page-equip{
+  --st-main:#4d3e25;--st-main-text:#ffe0a2;
+  --st-down:#283e61;--st-down-text:#cce2ff;
+  --st-recheck:#2b4431;--st-recheck-text:#d6efcb;
+  --st-first:#ffd4e2;--st-first-text:#8c1237;
+  --st-done:#354055;--st-done-text:#e2eaf9;
+  --eq-empty:#202737;--eq-tile:#242d3d;--eq-rule:#414e63;--eq-tool:#222a3a;
+}
+#appContent #page-equip #eqTools{
+  gap:7px;padding:8px;background:var(--eq-tool);
+  border:1px solid var(--eq-rule);border-radius:17px;box-shadow:var(--ios-shadow);
+}
+#page-equip #eqRooms{background:var(--ios-segment);border-radius:11px;padding:3px}
+#page-equip #eqRooms button{min-height:32px}
+#page-equip #eqRooms button.active{font-weight:800;color:var(--pick)}
+#page-equip #eqCounts{gap:4px}
+#page-equip #eqCounts button{
+  box-sizing:border-box;padding:4px 1px;min-height:41px;
+  font-size:clamp(9px,2.4vw,12px);border:1px solid transparent;border-radius:9px;
+}
+#page-equip #eqCounts button:not([class*="st-"]){background:var(--surface-head);color:var(--muted)}
+#page-equip #eqCounts button.selected{outline:2px solid var(--pick);outline-offset:1px}
+#page-equip #eqCounts b{font-size:14px;line-height:1.15}
+#page-equip #eqInfo{padding:7px 10px;margin:8px 0 10px;border:1px solid var(--eq-rule);border-radius:12px;background:var(--surface-sub)}
+#page-equip #eqInfo strong{font-size:13px;font-weight:790}
+#appContent #page-equip .card{padding:10px;border-color:var(--eq-rule)}
+#page-equip .card .card-header{gap:5px;padding-bottom:7px;margin-bottom:8px}
+#page-equip .card .card-title{font-size:12.5px;font-weight:780}
+#page-equip .eqProgress{color:var(--pick);background:var(--tint);font-size:10px;padding:4px 7px;white-space:nowrap}
+#page-equip .room-grid{gap:4px}
+#page-equip .room-grid [data-eqid]{
+ box-sizing:border-box;grid-template-columns:minmax(0,1fr);grid-template-rows:18px minmax(0,1fr);
+ height:41px;padding:2px;gap:0;border:1px solid var(--eq-rule);border-radius:9px;background:var(--eq-tile);
+}
+#page-equip .room-grid [data-eqid]:focus-visible{outline-offset:0}
+#page-equip .room-grid [data-eqid] .eq-name{
+  background:transparent;border:none;font-size:clamp(10px,2.9vw,13px);font-weight:780;letter-spacing:-.24px;color:var(--text);
+}
+#page-equip .room-grid [data-eqid] .eq-stat{
+  border-radius:5px;white-space:nowrap;text-align:center;font-size:clamp(9px,2.43vw,11px);line-height:1.05;letter-spacing:-.28px;overflow:hidden;
+}
+#page-equip .room-grid [data-eqid].missing .eq-stat{background:var(--eq-empty);color:var(--muted)}
+#page-equip .room-grid [data-eqid].missing .eq-stat::before{content:"–"}
+#page-equip .room-grid .eq-cell:is(.empty-slot,.blocked-slot){height:41px;border-radius:9px;border-color:var(--eq-rule)}
+#page-equip .room-grid .eq-cell.empty-slot{opacity:.45}
+#page-equip .room-grid .eq-cell.blocked-slot{background:var(--eq-empty);font-size:9px;letter-spacing:.2em}
+@media(min-width:640px){
+ #page-equip .room-grid [data-eqid]{height:41px;grid-template-columns:.95fr 1.15fr;grid-template-rows:1fr;align-items:stretch;gap:2px;padding:4px}
+ #page-equip .room-grid [data-eqid] .eq-stat{font-size:11px}
+ #page-equip #eqCounts b{font-size:15px}
+}
+@media(max-width:359px){
+ #appContent #page-equip .card{padding-inline:7px}
+ #page-equip .room-grid{gap:3px}
+ #page-equip .room-grid [data-eqid] .eq-stat{font-size:8.5px}
+}
+</style>
+<style id="equipment-uniform-fit">
+/* All rooms share a slot size; use the original 5/3-column map geometry. */
+#page-equip .room-grid{
+  --eq-grid-gap:4px;
+  --eq-slot:min(94px,calc((100% - 16px) / 5));
+  gap:var(--eq-grid-gap);justify-content:start;align-content:start;
+}
+#page-equip .room-grid [data-eqid]{
+  height:45px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+  align-content:center;justify-items:stretch;gap:2px;padding:3px 1px;
+}
+#page-equip .room-grid [data-eqid] .eq-name{
+  font-size:clamp(11px,3.2vw,14px);line-height:1.1;
+  font-weight:820;letter-spacing:-.22px;background:transparent;
+}
+#page-equip .room-grid [data-eqid] .eq-stat{
+  font-size:clamp(10px,2.8vw,12px);line-height:1.15;
+  font-weight:760;letter-spacing:-.3px;
+}
+#page-equip .room-grid [data-eqid].missing .eq-stat{color:var(--muted);font-weight:550}
+#page-equip .room-grid .eq-cell:is(.empty-slot,.blocked-slot){height:45px}
+#page-equip .room-grid .eq-cell.empty-slot{opacity:.28}
+@media(max-width:359px){
+ #page-equip .room-grid{--eq-grid-gap:3px;--eq-slot:min(94px,calc((100% - 12px) / 5))}
+}
+</style>
+<style id="equipment-closed-center">
+#page-equip{--st-done:#d7dfea;--st-done-text:#000}
+body.dark-mode #page-equip{--st-done:#aebbcf;--st-done-text:#000}
+#page-equip .room-grid:is(#grid-room1,#grid-room4){justify-content:center}
+</style>
+<style id="equipment-status-scan">
+#page-equip{
+  --scan-main:#d8b358;--scan-down:#8daee2;--scan-recheck:#99bd89;
+  --scan-first:#e7a3b8;--scan-done:#9caac0;
+}
+body.dark-mode #page-equip{
+  --scan-main:#ac853e;--scan-down:#617fb3;--scan-recheck:#698d62;
+  --scan-first:#cf809c;--scan-done:#8d9cb5;
+}
+#page-equip .room-grid [data-eqid].missing{grid-template-rows:1fr}
+#page-equip .room-grid [data-eqid].missing .eq-stat{display:none}
+</style>
+<style id="equipment-vivid-colors">
+#page-equip{
+ --st-main:#fff06b;--st-main-text:#4a3900;
+ --st-down:#bfd8ff;--st-down-text:#174580;
+ --st-recheck:#cbe9ac;--st-recheck-text:#28551f;
+ --st-first:#ffd0e0;--st-first-text:#a41038;
+ --st-done:#cdd7e7;--st-done-text:#000;
+ --scan-main:#c99b26;--scan-down:#729adf;--scan-recheck:#82ad59;
+ --scan-first:#db82a2;--scan-done:#9baac1;
+}
+body.dark-mode #page-equip{
+ --st-main:#ead74d;--st-main-text:#342900;
+ --st-down:#334f80;--st-down-text:#e0ecff;
+ --st-recheck:#3b5630;--st-recheck-text:#e2f6ce;
+ --st-first:#ffc0d7;--st-first-text:#8c1035;
+ --st-done:#b2c0d5;--st-done-text:#000;
+ --scan-main:#b58e41;--scan-down:#7499de;--scan-recheck:#88b364;
+ --scan-first:#e785a9;--scan-done:#91a2bf;
+}
+</style>
+<style id="equipment-centered-divider">
+#page-equip .room-grid{
+  --eq-slot:min(94px,calc((100% - 24px) / 5));
+  justify-content:center;
+}
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name{position:relative;padding-bottom:3px}
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name::after{
+  content:"";position:absolute;inset-inline:5px;bottom:0;height:1px;background:currentColor;opacity:.3;pointer-events:none;
+}
+@media(max-width:359px){
+  #page-equip .room-grid{--eq-slot:min(94px,calc((100% - 20px) / 5))}
+}
+</style>
+<style id="equipment-status-more-room">
+#page-equip .room-grid [data-eqid]{
+  height:52px;grid-template-rows:20px minmax(0,1fr);
+  gap:2px;padding:2px;
+}
+#page-equip .room-grid [data-eqid].missing{grid-template-rows:1fr}
+#page-equip .room-grid .eq-cell:is(.empty-slot,.blocked-slot){height:52px}
+#page-equip .room-grid [data-eqid] .eq-stat{
+  align-self:stretch;border-radius:5px;
+  font-size:clamp(10.5px,2.95vw,12px);line-height:1.16;
+}
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name::after{inset-inline:3px}
+</style>
+<style id="equipment-side-by-side">
+#page-equip .room-grid [data-eqid]{
+  grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);
+  grid-template-rows:minmax(0,1fr);gap:2px;padding:2px;
+}
+#page-equip .room-grid [data-eqid].missing{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+}
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name{
+  font-size:clamp(9.5px,2.85vw,12px);line-height:1.08;padding:0 2px 0 0;
+  letter-spacing:-.38px;
+}
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name::after{
+  inset:4px 0 4px auto;width:1px;height:auto;
+}
+#page-equip .room-grid [data-eqid] .eq-stat{
+  padding-inline:1px;align-self:stretch;border-radius:5px;font-size:clamp(9.5px,2.8vw,12px);
+  line-height:1.12;
+}
+#page-equip .room-grid [data-eqid] .eq-stat span{
+  min-width:0;max-width:100%;white-space:normal;word-break:keep-all;text-align:center;
+}
+</style>
+<style id="equipment-compact-for-capture">
+#appContent #page-equip #eqTools{gap:5px;padding:6px;border-radius:14px}
+#page-equip #eqRooms{padding:2px;gap:3px}
+#page-equip #eqRooms button{min-height:26px;padding-block:3px}
+#page-equip #eqCounts button{min-height:34px;padding-block:3px}
+#page-equip #eqCounts b{font-size:13px}
+#page-equip #eqInfo{margin:5px 0 7px;padding:4px 8px;line-height:1.4}
+#appContent #page-equip .card{padding:7px 9px;margin-bottom:8px}
+#page-equip .card .card-header{margin-bottom:5px;padding-bottom:4px}
+#page-equip .eqProgress{padding:2px 6px}
+#page-equip .room-grid{row-gap:3px}
+#page-equip .room-grid [data-eqid],
+#page-equip .room-grid .eq-cell:is(.empty-slot,.blocked-slot){height:36px}
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name::after{inset-block:3px}
+@media(min-width:1060px){
+ #page-equip #eqCounts button{min-height:30px}
+}
+</style>
+<style id="equipment-blank-status-same-columns">
+#page-equip .room-grid [data-eqid],
+#page-equip .room-grid [data-eqid].missing{
+  grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);
+  grid-template-rows:minmax(0,1fr);gap:0;
+}
+#page-equip .room-grid [data-eqid] .eq-name{
+  position:relative;font-size:clamp(9.5px,2.85vw,12px);line-height:1.08;
+  padding:0 2px 0 0;letter-spacing:-.38px;
+}
+#page-equip .room-grid [data-eqid] .eq-name::after,
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name::after{
+  content:"";position:absolute;inset:0 0 0 auto;width:1px;height:auto;
+  background:currentColor;opacity:.3;pointer-events:none;
+}
+#page-equip .room-grid [data-eqid].missing .eq-stat{display:flex;background:transparent}
+#page-equip .room-grid [data-eqid].missing .eq-stat::before{content:none}
+</style>
+<style id="equipment-status-flush">
+#page-equip .room-grid [data-eqid],
+#page-equip .room-grid [data-eqid].missing{padding:0;gap:0}
+#page-equip .room-grid [data-eqid] .eq-stat{border-radius:0;margin:0}
+</style>
+<style id="equipment-ios-tone">
+/* iOS-style equipment palette and controls; no changes outside this tab. */
+#page-equip{
+  --st-main:#fff06b;--st-main-text:#4a3900;
+  --st-down:#d3e8ff;--st-down-text:#075294;
+  --st-recheck:#d9efc9;--st-recheck-text:#235b2b;
+  --st-first:#ffd6e1;--st-first-text:#a71239;
+  --st-done:#d9dce5;--st-done-text:#000;
+  --eq-tile:#fff;--eq-rule:#d5d9e3;
+  --eq-ios-glass:#f7f9fdeb;--eq-ios-divider:#c9cfda;
+  --eq-ios-segment:#e7eaf1;--eq-ios-selected:#fff;--eq-ios-accent:#0065cf;
+}
+body.dark-mode #page-equip{
+  --st-main:#ead74d;--st-main-text:#342900;
+  --st-down:#244c79;--st-down-text:#e0efff;
+  --st-recheck:#315039;--st-recheck-text:#e0f7d5;
+  --st-first:#ffc7da;--st-first-text:#8d0d38;
+  --st-done:#b3bdcf;--st-done-text:#000;
+  --eq-tile:#232a38;--eq-rule:#43516a;
+  --eq-ios-glass:#212937ed;--eq-ios-divider:#535e73;
+  --eq-ios-segment:#2d3748;--eq-ios-selected:#3b465b;--eq-ios-accent:#9acbff;
+}
+#appContent #page-equip #eqTools{
+  background:var(--eq-ios-glass);border-color:var(--eq-rule);border-radius:17px;
+  box-shadow:0 4px 14px #14213d12;backdrop-filter:blur(20px) saturate(135%);
+  -webkit-backdrop-filter:blur(20px) saturate(135%);
+}
+#page-equip #eqRooms{background:var(--eq-ios-segment);border-radius:11px;gap:2px}
+#page-equip #eqRooms button{border-radius:8px;font-weight:650}
+#page-equip #eqRooms button.active{
+  background:var(--eq-ios-selected);color:var(--eq-ios-accent);font-weight:780;
+  box-shadow:0 1px 4px #16213a26;
+}
+#page-equip #eqCounts button{border-radius:9px;font-weight:730}
+#page-equip #eqCounts button.selected{
+  outline:none;box-shadow:inset 0 0 0 2px var(--eq-ios-accent);font-weight:820;
+}
+#page-equip #eqCounts button:focus-visible{outline:2px solid var(--eq-ios-accent);outline-offset:2px}
+#page-equip #eqInfo{
+  border-color:transparent;background:var(--eq-ios-segment);border-radius:10px;
+}
+#appContent #page-equip .card{border-radius:17px;box-shadow:0 2px 7px #2035570c}
+#page-equip .card-header{border-bottom-color:var(--eq-rule)}
+#page-equip .eqProgress{background:var(--primary-light,var(--tint));color:var(--eq-ios-accent);font-weight:740}
+#page-equip .room-grid [data-eqid]{border-radius:8px;border-color:var(--eq-rule)}
+#page-equip .room-grid [data-eqid] .eq-name::after,
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name::after{
+  background:var(--eq-ios-divider);opacity:1;
+}
+#page-equip .room-grid .eq-cell.empty-slot{opacity:.23}
+</style>
+<style id="equipment-reference-tiles">
+/* Restore the photographed equipment tile treatment. Keep the current first-wait palette. */
+#page-equip{
+  --st-main:#fde047;--st-main-text:#713f12;
+  --st-down:#3b82f6;--st-down-text:#fff;
+  --st-recheck:#4ade80;--st-recheck-text:#14532d;
+  --st-done:#94a3b8;--st-done-text:#fff;
+  --eq-ref-edge:#98a2b5;--eq-ref-name:#f3f4f8;--eq-ref-divider:#d6dbe5;
+}
+body.dark-mode #page-equip{
+  --st-main:#ead74d;--st-main-text:#342900;
+  --st-down:#244c79;--st-down-text:#e0efff;
+  --st-recheck:#315039;--st-recheck-text:#e0f7d5;
+  --st-done:#b3bdcf;--st-done-text:#000;
+  --eq-ref-edge:#67758c;--eq-ref-name:#30394b;--eq-ref-divider:#49576f;
+}
+#page-equip #eqCounts{gap:5px}
+#page-equip #eqCounts button{min-height:46px;border-radius:10px}
+#page-equip #eqCounts b{font-size:16px}
+#page-equip #eqCounts button:not([class*="st-"]){background:var(--eq-ref-name);color:var(--text)}
+#page-equip #eqCounts button.selected{
+  outline:2px solid var(--eq-ios-accent);outline-offset:1px;box-shadow:none;
+}
+#page-equip .room-grid{
+  --eq-grid-gap:4px;
+  --eq-slot:min(98px,calc((100% - 16px) / 5));
+  gap:var(--eq-grid-gap);
+}
+#page-equip .room-grid [data-eqid],
+#page-equip .room-grid [data-eqid].missing{
+  height:31px;border-radius:6px;border-color:var(--eq-ref-edge);
+  grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);
+}
+#page-equip .room-grid [data-eqid] .eq-name{
+  background:var(--eq-ref-name);padding:0;letter-spacing:-.2px;
+  font-size:clamp(9.5px,2.2vw,11px);
+}
+#page-equip .room-grid [data-eqid] .eq-name::after,
+#page-equip .room-grid [data-eqid]:not(.missing) .eq-name::after{
+  background:var(--eq-ref-divider);
+}
+#page-equip .room-grid [data-eqid] .eq-stat{
+  font-size:clamp(8.5px,2.05vw,10px);padding:0;letter-spacing:-.22px;
+}
+#page-equip .room-grid .eq-cell:is(.empty-slot,.blocked-slot){height:31px;border-radius:6px}
+#page-equip .room-grid .eq-cell.empty-slot{opacity:.43}
+@media(max-width:359px){
+  #page-equip .room-grid{--eq-grid-gap:3px;--eq-slot:min(98px,calc((100% - 12px) / 5))}
+  #page-equip #eqCounts{gap:4px}
+}
+</style>
 </head>
 <body>
 
@@ -942,7 +1430,35 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
 
   <!-- 1. 업무보고 탭 -->
   <div id="page-report" class="page active">
-    <div class="card">
+    <section class="work-start" aria-labelledby="workStartTitle">
+      <div class="work-start-heading"><div><span class="work-kicker">WORKSPACE</span><h2 id="workStartTitle">교대 업무</h2></div>
+        <button class="work-outline" type="button" onclick="document.getElementById('workSourceCard').scrollIntoView({block:'start'})">시트 관리 ↓</button>
+      </div>
+      <div class="work-shortcuts">
+        <button type="button" class="work-shortcut" onclick="openWorkShortcut('log')"><span aria-hidden="true">＋</span><strong>일지 작성</strong><small>새 검사 일지</small></button>
+        <button type="button" class="work-shortcut" onclick="openWorkShortcut('pendingLog')"><span aria-hidden="true">▤</span><strong>미반영 일지</strong><small id="workStartLogs">0건</small></button>
+        <button type="button" class="work-shortcut" onclick="openWorkShortcut('pendingDefect')"><span aria-hidden="true">▦</span><strong>미반영 부적합</strong><small id="workStartDefects">0건</small></button>
+      </div>
+    </section>
+    <div class="card" id="workLookupCard">
+      <div class="card-header">
+        <span class="card-title">🔍 엑셀 원본 그대로 조회 (<span id="rawPasteMeta">0행 × 0열</span> / 검색 <span id="reportCount">0</span>행)</span>
+        <button class="btn btn-sm" onclick="clearReportSearch()">검색 지우기</button>
+      </div>
+      <input type="text" id="reportSearchInput" placeholder="로트번호, 모델명, 고객사, 호기 등 엑셀 내용 검색 (예: B78887, 4HN, DDE)" oninput="handleReportSearch()" style="margin-bottom:8px;">
+      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">
+        엑셀에서 복사한 칸 위치(열·빈칸) 그대로 표시되며, 검색어 입력 시 해당 행만 바로 조회됩니다.
+      </div>
+      <div id="rawPasteWrap" class="raw-paste-wrap" style="max-height:64vh;">
+        <table class="raw-paste-table">
+          <thead id="rawPasteThead"></thead>
+          <tbody id="rawPasteTbody">
+            <tr><td style="text-align:center; color:#94a3b8; padding:18px;">아래에서 구글 스프레드시트를 연결하거나 새로고침해 데이터를 불러와 주세요.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" id="workSourceCard">
       <div class="card-header">
         <span class="card-title">📄 업무보고 (구글 스프레드시트)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
@@ -972,25 +1488,6 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
       <div style="display:flex; justify-content:flex-end; margin-top:6px;">
         <button class="btn btn-danger btn-sm" onclick="clearReport()">업무보고 비우기</button>
       </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">🔍 엑셀 원본 그대로 조회 (<span id="rawPasteMeta">0행 × 0열</span> / 검색 <span id="reportCount">0</span>행)</span>
-        <button class="btn btn-sm" onclick="clearReportSearch()">검색 지우기</button>
-      </div>
-      <input type="text" id="reportSearchInput" placeholder="로트번호, 모델명, 고객사, 호기 등 엑셀 내용 검색 (예: B78887, 4HN, DDE)" oninput="handleReportSearch()" style="margin-bottom:8px;">
-      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">
-        엑셀에서 복사한 칸 위치(열·빈칸) 그대로 표시되며, 검색어 입력 시 해당 행만 바로 조회됩니다.
-      </div>
-      <div id="rawPasteWrap" class="raw-paste-wrap" style="max-height:64vh;">
-        <table class="raw-paste-table">
-          <thead id="rawPasteThead"></thead>
-          <tbody id="rawPasteTbody">
-            <tr><td style="text-align:center; color:#94a3b8; padding:18px;">위 구글 스프레드시트를 연결하거나 새로고침해 데이터를 불러와 주세요.</td></tr>
-          </tbody>
-        </table>
       </div>
     </div>
   </div>
@@ -1108,7 +1605,7 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
           </select>
         </div>
       </div>
-      <button class="btn btn-primary" style="width:100%; justify-content:center; margin-top:10px; padding:9px; font-size:13px;" onclick="saveLogEntry()">💾 일지 저장 (+ 설비 본설비 자동반영)</button>
+      <div class="work-save-dock"><div><strong>검사 일지</strong><small>저장하면 본설비도 반영</small></div><button type="button" class="btn btn-primary" onclick="saveLogEntry()">일지 저장</button></div>
       </div>
     </div>
 
@@ -1116,7 +1613,6 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
       <div class="card-header">
         <span class="card-title">📑 작성된 일지 표 (<span id="logCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button class="btn btn-success btn-sm" onclick="copySelectedLogsTSV()">☑️ 선택 일지 복사</button>
           <button class="btn btn-success btn-sm" onclick="copyAllLogsTSV()">📊 전체 일지 엑셀 복사</button>
         </div>
       </div>
@@ -1129,8 +1625,12 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('log', 'pending')">미반영만</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('log', 'done')">완료만</button>
         </div>
+        <div class="work-selection-actions" aria-label="선택한 줄에 적용">
+          <button type="button" class="btn btn-success btn-sm work-copy-selected" onclick="copySelectedLogsTSV()">선택 복사</button>
         <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('log', true)" disabled>반영 완료</button>
         <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('log', false)" disabled>완료 취소</button>
+          <span class="work-selection-count" aria-live="polite"></span>
+        </div>
         <span class="excel-track-count" aria-live="polite"></span>
         <small>엑셀에 붙여넣은 뒤, 해당 줄을 선택하고 ‘반영 완료’를 눌러요.</small>
       </div>
@@ -1338,14 +1838,13 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
           <input type="text" id="defSetter" placeholder="기종교체 세팅자 입력" oninput="syncFirstLotBySetter(this.value)" onchange="syncFirstLotBySetter(this.value)">
         </div>
       </div>
-      <button type="button" class="btn btn-danger" style="width:100%; justify-content:center; margin-top:10px; padding:9px; font-size:13px;" onclick="saveDefectEntry()">💾 부적합 내역 저장</button>
+      <div class="work-save-dock"><div><strong>부적합 내역</strong><small>작성한 내용을 기록표에 저장</small></div><button type="button" class="btn btn-danger" onclick="saveDefectEntry()">부적합 저장</button></div>
     </div>
 
     <div class="card">
       <div class="card-header">
         <span class="card-title">📋 KCC 부적합 기록 표 (<span id="kccDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('KCC')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="startDefectFollowup('KCC')">➕ 선택 항목 후속 조치 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('KCC')">📊 KCC 엑셀 복사</button>
         </div>
@@ -1356,8 +1855,12 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('KCC', 'pending')">미반영만</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('KCC', 'done')">완료만</button>
         </div>
+        <div class="work-selection-actions" aria-label="선택한 줄에 적용">
+          <button type="button" class="btn btn-success btn-sm work-copy-selected" onclick="copySelectedDefectsTSV('KCC')">선택 복사</button>
         <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('KCC', true)" disabled>반영 완료</button>
         <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('KCC', false)" disabled>완료 취소</button>
+          <span class="work-selection-count" aria-live="polite"></span>
+        </div>
         <span class="excel-track-count" aria-live="polite"></span>
         <small>엑셀에 붙여넣은 뒤, 해당 줄을 선택하고 ‘반영 완료’를 눌러요.</small>
       </div>
@@ -1409,7 +1912,6 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
       <div class="card-header">
         <span class="card-title">📋 대덕 부적합 기록 표 (<span id="ddeDefectCount">0</span>건)</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-success btn-sm" onclick="copySelectedDefectsTSV('DDE')">☑️ 선택 복사</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="startDefectFollowup('DDE')">➕ 선택 항목 후속 조치 추가</button>
           <button type="button" class="btn btn-success btn-sm" onclick="copyClientDefectsTSV('DDE')">📊 대덕 엑셀 복사</button>
         </div>
@@ -1420,8 +1922,12 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="false" onclick="setExcelView('DDE', 'pending')">미반영만</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="done" aria-pressed="false" onclick="setExcelView('DDE', 'done')">완료만</button>
         </div>
+        <div class="work-selection-actions" aria-label="선택한 줄에 적용">
+          <button type="button" class="btn btn-success btn-sm work-copy-selected" onclick="copySelectedDefectsTSV('DDE')">선택 복사</button>
         <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('DDE', true)" disabled>반영 완료</button>
         <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('DDE', false)" disabled>완료 취소</button>
+          <span class="work-selection-count" aria-live="polite"></span>
+        </div>
         <span class="excel-track-count" aria-live="polite"></span>
         <small>엑셀에 붙여넣은 뒤, 해당 줄을 선택하고 ‘반영 완료’를 눌러요.</small>
       </div>
@@ -1472,6 +1978,7 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
 
   <!-- 저장된 기록표 전용 탭 -->
   <div id="page-records" class="page">
+    <div class="work-record-lead"><span class="work-kicker">RECORDS</span><strong>엑셀 반영 작업</strong><small>선택 복사 → 엑셀에 붙여넣기 → 반영 완료</small></div>
     <div class="record-subnav" role="tablist" aria-label="기록표 종류">
       <button type="button" class="record-subnav-btn active" data-record-view="log" onclick="showRecordTable('log')">📑 일지 기록표</button>
       <button type="button" class="record-subnav-btn" data-record-view="defect" onclick="showRecordTable('defect')">🚨 부적합 기록표</button>
@@ -1486,34 +1993,34 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
 <div id="eqRooms"><button data-room="0" onclick="eqJump(0)">전체</button><button data-room="3" onclick="eqJump(3)">3룸</button><button data-room="2" onclick="eqJump(2)">2룸</button><button data-room="1" onclick="eqJump(1)">1룸</button><button data-room="4" onclick="eqJump(4)">4룸</button></div>
 <div id="eqCounts">      <button type="button" class="brush-btn st-본설비 selected" data-brush="본설비" onclick="selectBrush('본설비', this)">본설비<b>0</b></button>      <button type="button" class="brush-btn st-비가동" data-brush="비가동" onclick="selectBrush('비가동', this)">비가동<b>0</b></button>      <button type="button" class="brush-btn st-재검" data-brush="재검" onclick="selectBrush('재검', this)">재검<b>0</b></button>      <button type="button" class="brush-btn st-초물대기" data-brush="초물대기" onclick="selectBrush('초물대기', this)">초물대기<b>0</b></button>      <button type="button" class="brush-btn st-마감" data-brush="마감" onclick="selectBrush('마감', this)">마감<b>0</b></button>      <button type="button" class="brush-btn" data-brush="" onclick="selectBrush('', this)">못봄<b>0</b></button></div>
 </div>
-<div id="eqInfo"><strong id="eqTotal"></strong><br>상태 선택 후 호기를 눌러 변경</div>
+<div id="eqInfo"><strong id="eqTotal"></strong><br><span id="eqBrushHint">상태 선택 후 호기를 눌러 변경</span></div>
     <div class="card">
       <div class="card-header">
         <span class="card-title">3룸 (3-1~3-9 / 2-38~2-49 / 2-59~2-69)</span>
         
       </div>
-      <div id="grid-room3" class="room-grid" style="grid-template-columns: repeat(5, 1fr);"></div>
+      <div id="grid-room3" class="room-grid" style="grid-template-columns: repeat(5, minmax(0, var(--eq-slot)));"></div>
     </div>
 
     <div class="card">
       <div class="card-header">
         <span class="card-title">2룸 (2-1~2-37, 2-56)</span>
       </div>
-      <div id="grid-room2" class="room-grid" style="grid-template-columns: repeat(5, 1fr);"></div>
+      <div id="grid-room2" class="room-grid" style="grid-template-columns: repeat(5, minmax(0, var(--eq-slot)));"></div>
     </div>
 
     <div class="card">
       <div class="card-header">
         <span class="card-title">1룸</span>
       </div>
-      <div id="grid-room1" class="room-grid" style="grid-template-columns: repeat(3, 1fr);"></div>
+      <div id="grid-room1" class="room-grid" style="grid-template-columns: repeat(3, minmax(0, var(--eq-slot)));"></div>
     </div>
 
     <div class="card">
       <div class="card-header">
         <span class="card-title">4룸 (Y1~Y14)</span>
       </div>
-      <div id="grid-room4" class="room-grid" style="grid-template-columns: repeat(3, 1fr);"></div>
+      <div id="grid-room4" class="room-grid" style="grid-template-columns: repeat(3, minmax(0, var(--eq-slot)));"></div>
     </div>
   </div>
 
@@ -1612,6 +2119,7 @@ const ROOM_LAYOUTS = {
   }
 };
 
+const EQUIP_RECHECK_STATES = ['재검','2차재검','3차재검'];
 let currentBrush = '본설비';
 let equipLockOn = true;
 
@@ -1831,6 +2339,7 @@ function resetLogEntryForm() {
 }
 
 function switchTab(tab, btn, preserveLogForm = false) {
+  const previousPage = document.querySelector('.page.active')?.id;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   const page = document.getElementById('page-' + tab);
@@ -1854,6 +2363,7 @@ function switchTab(tab, btn, preserveLogForm = false) {
   if (tab === 'log') { if (!preserveLogForm) resetLogEntryForm(); }
   if (tab === 'defect') { refreshWorkDateFields(); renderDefects(); }
   if (tab === 'records') { renderLogs(); renderDefects(); showRecordTable('log'); }
+  if (tab !== 'equip' && previousPage !== 'page-' + tab) window.scrollTo({top:0,behavior:'instant'});
 }
 
 // 업무보고 붙여넣기 파싱 및 검색
@@ -2046,7 +2556,7 @@ function renderRawPasteGrid() {
     metaEl.textContent = '0행 × 0열';
     if (countEl) countEl.textContent = '0';
     thead.innerHTML = '';
-    tbody.innerHTML = '<tr><td style="text-align:center; color:#94a3b8; padding:18px;">위 구글 스프레드시트를 연결하거나 새로고침해 데이터를 불러와 주세요.</td></tr>';
+    tbody.innerHTML = '<tr><td style="text-align:center; color:#94a3b8; padding:18px;">아래에서 구글 스프레드시트를 연결하거나 새로고침해 데이터를 불러와 주세요.</td></tr>';
     return;
   }
 
@@ -2614,6 +3124,12 @@ function refreshExcelTrackTools(group, clearHeader = false) {
   toolbar.querySelector('.excel-track-done').disabled = !selected.some(r => !isExcelReflected(r));
   toolbar.querySelector('.excel-track-undo').disabled = !selected.some(isExcelReflected);
   toolbar.querySelector('.excel-track-count').textContent = '미반영 ' + (rows.length - done) + ' · 완료 ' + done;
+  toolbar.querySelector('.work-selection-count').textContent = selected.length ? selected.length + '건 선택' : '';
+  toolbar.querySelector('.work-copy-selected').disabled = !selected.length;
+  const pendingLogs = document.getElementById('workStartLogs');
+  const pendingDefects = document.getElementById('workStartDefects');
+  if (pendingLogs) pendingLogs.textContent = logEntries.filter(row => !isExcelReflected(row)).length + '건';
+  if (pendingDefects) pendingDefects.textContent = defectEntries.filter(row => !isExcelReflected(row)).length + '건';
   const table = document.getElementById(view.body)?.closest('table');
   const header = table?.querySelector('thead input[type=checkbox]');
   if (header) {
@@ -2621,6 +3137,22 @@ function refreshExcelTrackTools(group, clearHeader = false) {
     header.checked = !clearHeader && visible > 0 && checked.size === visible;
     header.indeterminate = !clearHeader && checked.size > 0 && checked.size < visible;
   }
+}
+
+function openWorkShortcut(target) {
+  if (target === 'log') switchTab('log');
+  else {
+    const defect = target === 'pendingDefect';
+    switchTab('records');
+    if (defect) {
+      setExcelView('KCC','pending');
+      setExcelView('DDE','pending');
+      showRecordTable('defect');
+    } else {
+      setExcelView('log','pending');
+    }
+  }
+  window.scrollTo({top:0,behavior:'instant'});
 }
 
 function setExcelView(group, mode) {
@@ -2791,7 +3323,11 @@ const allMachines=[...new Set(eqRooms.flatMap(eqIds))];
 
 const eqTool=eqEl('eqTools'),eqPage=eqEl('page-equip');
 const appHead=document.querySelector('.app-header');
-new ResizeObserver(()=>eqPage.style.setProperty('--headH',appHead.offsetHeight+'px')).observe(appHead);
+new ResizeObserver(()=>{
+  const height = appHead.offsetHeight + 'px';
+  eqPage.style.setProperty('--headH',height);
+  document.documentElement.style.setProperty('--work-header-height',height);
+}).observe(appHead);
 function eqJump(n){
  const bar=eqTool.getBoundingClientRect();
  const box=n?eqEl('grid-room'+n).closest('.card'):eqPage;
@@ -2811,10 +3347,14 @@ function eqUpdate(){
  const missing=allMachines.filter(x=>!equipStatus[x]).length;
  for(const b of eqEl('eqCounts').children){
  const st=b.dataset.brush;
- b.querySelector('b').textContent=allMachines.filter(x=>(equipStatus[x]||'')===st).length;
+ b.querySelector('b').textContent=allMachines.filter(x=>{
+   const status=equipStatus[x]||'';
+   return st==='재검' ? EQUIP_RECHECK_STATES.includes(status) : status===st;
+ }).length;
  b.setAttribute('aria-pressed',String(currentBrush===st));
  }
  eqEl('eqTotal').textContent='전체 '+allMachines.length+'대 · 확인 '+(allMachines.length-missing)+'대 · 못봄 '+missing+'대';
+ eqEl('eqBrushHint').textContent=currentBrush==='재검' ? '같은 호기를 누르면 재검 → 2차재검 → 3차재검 → 재검' : '상태 선택 후 호기를 눌러 변경';
  for(const r of eqRooms){
  const ids=eqIds(r),box=eqEl('grid-room'+r[0]).closest('.card');
  let p=box.querySelector('.eqProgress');
@@ -2887,8 +3427,14 @@ function toggleEquipStatus(eqId) {
   }
   triggerHaptic(18);
   const selectedStatus = currentBrush || '';
-  const nextStatus = selectedStatus && equipStatus[eqId] === selectedStatus ? '' : selectedStatus;
-  eqChange(eqId,nextStatus);
+  const previous = equipStatus[eqId] || '';
+  const nextStatus = selectedStatus === '재검'
+    ? EQUIP_RECHECK_STATES[(EQUIP_RECHECK_STATES.indexOf(previous) + 1) % EQUIP_RECHECK_STATES.length]
+    : (selectedStatus === previous ? '' : selectedStatus);
+  const hadFocus = document.activeElement?.dataset.eqid === eqId;
+  if (eqChange(eqId,nextStatus) && hadFocus) {
+    eqPage.querySelector('[data-eqid="' + CSS.escape(eqId) + '"]')?.focus({preventScroll:true});
+  }
 }
 
 function renderRoomGrid(roomName, containerId) {
@@ -2903,11 +3449,11 @@ function renderRoomGrid(roomName, containerId) {
         html += `<div class="eq-cell blocked-slot" style="grid-column: span 3;">XXXXXXXXXX</div>`;
       } else {
         const st = equipStatus[cell] || '';
-        const stClass = st ? `st-${st}` : '';
+        const stClass = EQUIP_RECHECK_STATES.includes(st) ? 'st-재검' : st ? `st-${st}` : '';
         html += `
           <div class="eq-cell ${!st?'missing':''}" data-eqid="${cell}" tabindex="0" role="button" aria-label="${cell} ${st||'못봄'}" onclick="toggleEquipStatus('${cell}')">
             <div class="eq-name">${cell}</div>
-            <div class="eq-stat ${stClass}">${st==='초물대기'?'초물<wbr>대기':st}</div>
+            <div class="eq-stat ${stClass}"><span>${st==='초물대기'?'초물<wbr>대기':st==='2차재검'?'2차<wbr>재검':st==='3차재검'?'3차<wbr>재검':st}</span></div>
           </div>
         `;
       }
@@ -4025,7 +4571,7 @@ document.addEventListener('keydown',e=>{
   const isScalar = v => v === null || ['string','number','boolean'].includes(typeof v);
   const isRecord = v => isObject(v) && Object.entries(v).every(([k, val]) =>
     !['__proto__','constructor','prototype'].includes(k) && isScalar(val));
-  const statuses = new Set(['','본설비','비가동','재검','초물대기','마감']);
+  const statuses = new Set(['','본설비','비가동','초물대기','마감', ...EQUIP_RECHECK_STATES]);
   const specs = {
     bbt_equip_status: v => isObject(v) && Object.entries(v).every(([k, val]) =>
       !['__proto__','constructor','prototype'].includes(k) && statuses.has(val)),
