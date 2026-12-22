@@ -1857,7 +1857,7 @@ body.dark-mode #page-equip{
         </div>
         <div class="form-group" style="grid-column: span 2;">
           <label>조치내용</label>
-          <input type="text" id="defActionDetail" placeholder="조치내용 입력">
+          <input type="text" id="defActionDetail" placeholder="조치내용 입력" onchange="syncActionNoteField(this.id)">
         </div>
         <div class="form-group">
           <label>비고</label>
@@ -3787,31 +3787,107 @@ function autoDetectDefectRoom(eq) {
   else if (v.startsWith('3-')) document.getElementById('defRoom').value = '3';
 }
 
-function pinActionOptions() {
-  return ['센터조정', '옵셋적용', '센터조정 및 선별요청'];
+function pinActionOptions(type) {
+  const groups = {
+    '핀덴트': ['센터조정', '옵셋적용', '센터조정 및 선별요청'],
+    '찍힘/눌림': ['지그이물제거', 'Z값조정', '지그이물제거 및 선별요청'],
+    '핀마크': ['Z값조정'],
+    '조건오적용': ['조건값수정 및 선별요청', '조건값수정 및 전수재검']
+  };
+  return Object.prototype.hasOwnProperty.call(groups, String(type || '').trim()) ? groups[String(type || '').trim()] : [];
+}
+function allActionPresets() {
+  return ['핀덴트','찍힘/눌림','핀마크','조건오적용'].flatMap(pinActionOptions);
 }
 function normalizePinAction(value) {
   const v = String(value ?? '');
-  return v.replace(/\s/g, '') === '센터조정및선별요청' ? '센터조정 및 선별요청' : v;
+  return allActionPresets().find(option => option.replace(/\s/g, '') === v.replace(/\s/g, '')) || v;
 }
 function pinActionDisplay(value) {
   const v = normalizePinAction(value);
-  return v === '센터조정 및 선별요청' ? '센터조정\n및\n선별요청' : v;
+  return allActionPresets().includes(v) && v.includes(' 및 ') ? v.replace(' 및 ', '\n및\n') : v;
 }
 function pinActionCopy(row) {
   const value = row.actionDetail || '';
-  if (String(row.defectType || '').trim() === '핀덴트' && normalizePinAction(value) === '센터조정 및 선별요청') {
-    return '"센터조정\n및\n선별요청"';
+  const v = normalizePinAction(value);
+  if (allActionPresets().includes(v) && v.includes(' 및 ')) {
+    return '"' + pinActionDisplay(v) + '"';
   }
   return value;
 }
-function renderPinAction(value, onChangeCode, id = '', locked = false) {
+// Only add missing quantity labels, and remove unused blank auto-prompts.
+// Preserve manually entered counts and all other comments.
+function quantityNoteForAction(note, action) {
+  let result = String(note ?? '').trim();
+  const compactAction = String(action ?? '').replace(/\s/g, '');
+  for (const [keyword, label] of [['선별요청','선별수량'], ['전수재검','전수재검수량']]) {
+    const needed = compactAction.includes(keyword);
+    const hasLabel = new RegExp(label + '\\s*[:：]').test(result);
+    if (needed && !hasLabel) {
+      if (result === '특이사항없음') result = '';
+      result += (result ? ' / ' : '') + label + ' : strip';
+    } else if (!needed) {
+      // Match only a blank automatic prompt, not an entered quantity.
+      result = result.split(' / ').filter(part => !new RegExp('^\\s*' + label + '\\s*[:：]\\s*strip\\s*$', 'i').test(part)).join(' / ');
+    }
+  }
+  return result;
+}
+function shuttleOptions(defectType, actionDetail) {
+  if (String(actionDetail || '').replace(/\s/g, '').includes('지그이물제거')) return ['조치', '미세'];
+  if (String(defectType || '').trim() === '핀덴트') return ['조치', '간헐'];
+  return [];
+}
+function shuttleControlMarkup(options, current, {id = '', field = '', rowId = null, locked = false, label = ''} = {}) {
+  const value = String(current ?? '');
+  const attrs = (id ? ` id="${escapeHtml(id)}"` : ' class="cell-input" style="width:66px;text-align:center;"') + (field ? ` data-shuttle-field="${escapeHtml(field)}"` : '') + ` aria-label="${escapeHtml(label)}"` + (locked ? ' disabled' : '');
+  const change = rowId !== null ? ` onchange="updateDefectCell(${Number(rowId)},'${field}',this.value)"` : '';
+  if (!options.length) return `<input type="text"${attrs}${change} ${id ? 'placeholder="' + escapeHtml(label) + '"' : ''} value="${escapeHtml(value)}">`;
+  const choices = ['', ...options];
+  if (value && !choices.includes(value)) choices.push(value);
+  return `<select${attrs}${change} data-shuttle-mode="${escapeHtml(options.join('|'))}">${choices.map(v => `<option value="${escapeHtml(v)}"${v === value ? ' selected' : ''}>${escapeHtml(v || '선택없음')}</option>`).join('')}</select>`;
+}
+function syncShuttleFields(actionId) {
+  const followup = actionId === 'followupActionDetail';
+  const type = document.getElementById(followup ? 'followupDefectType' : 'defType')?.value;
+  const action = document.getElementById(actionId)?.value;
+  const choices = shuttleOptions(type, action);
+  const mode = choices.join('|');
+  for (const [i, id] of (followup ? ['followupShuttle1','followupShuttle2'] : ['defShuttle1','defShuttle2']).entries()) {
+    const el = document.getElementById(id);
+    if (!el || (el.dataset.shuttleMode || '') === mode) continue;
+    el.outerHTML = shuttleControlMarkup(choices, el.value, {id, locked:el.disabled, label:'셔틀' + (i + 1)});
+  }
+}
+function refreshRecordShuttles(row) {
+  const tr = document.querySelector(`tr[data-record-kind="defect"][data-record-id="${Number(row.id)}"]`);
+  if (!tr) return;
+  const choices = shuttleOptions(row.defectType, row.actionDetail);
+  for (const [i, field] of ['shuttle1','shuttle2'].entries()) {
+    const el = tr.querySelector(`[data-shuttle-field="${field}"]`);
+    if (!el || (el.dataset.shuttleMode || '') === choices.join('|')) continue;
+    el.outerHTML = shuttleControlMarkup(choices, row[field], {field,rowId:row.id,locked:equipLockOn,label:'셔틀' + (i + 1)});
+  }
+}
+function syncActionNoteField(id) {
+  const action = document.getElementById(id);
+  const note = document.getElementById(id === 'followupActionDetail' ? 'followupNote' : 'defNote');
+  if (action && note) note.value = quantityNoteForAction(note.value, action.value);
+  syncShuttleFields(id);
+}
+function actionValueForType(value, type) {
+  const v = normalizePinAction(value);
+  const allowed = pinActionOptions(type);
+  // A preset for an old defect type should not become a new type's option.
+  return allowed.length && allActionPresets().includes(v) && !allowed.includes(v) ? '' : v;
+}
+function renderPinAction(value, onChangeCode, id = '', locked = false, type = '핀덴트') {
   const cur = normalizePinAction(value);
-  const choices = ['', ...pinActionOptions()];
+  const choices = ['', ...pinActionOptions(type)];
   if (cur && !choices.includes(cur)) choices.push(cur);
   const opts = choices.map(v => `<option value="${escapeHtml(v)}"${v === cur ? ' selected' : ''}>${escapeHtml(v || '선택없음')}</option>`).join('');
   const multi = pinActionDisplay(cur).includes('\n');
-  return `<span class="pin-action-wrap${id ? ' is-form' : ''}${multi ? ' is-multiline' : ''}"><span class="pin-action-label" aria-hidden="true">${escapeHtml(pinActionDisplay(cur) || '선택없음')}</span><select ${id ? 'id="' + id + '"' : 'class="cell-input"'} data-pin-action="true" aria-label="핀덴트 조치내용"${locked ? ' disabled' : ''} onchange="${onChangeCode}; refreshPinActionLabel(this)">${opts}</select></span>`;
+  return `<span class="pin-action-wrap${id ? ' is-form' : ''}${multi ? ' is-multiline' : ''}" data-action-type="${escapeHtml(type)}"><span class="pin-action-label" aria-hidden="true">${escapeHtml(pinActionDisplay(cur) || '선택없음')}</span><select ${id ? 'id="' + id + '"' : 'class="cell-input"'} data-pin-action="true" aria-label="${escapeHtml(type)} 조치내용"${locked ? ' disabled' : ''} onchange="${onChangeCode}; refreshPinActionLabel(this)">${opts}</select></span>`;
 }
 function refreshPinActionLabel(select) {
   const wrap = select.closest('.pin-action-wrap');
@@ -3823,16 +3899,21 @@ function refreshPinActionLabel(select) {
 function syncPinActionField(defectType, id = 'defActionDetail') {
   const el = document.getElementById(id);
   if (!el) return;
-  const pin = String(defectType || '').trim() === '핀덴트';
+  const type = String(defectType || '').trim();
+  const preset = pinActionOptions(type).length > 0;
   const wrap = el.closest('.pin-action-wrap');
-  if (pin && !wrap) {
-    el.outerHTML = renderPinAction(el.value, '', id, el.disabled);
-  } else if (!pin && wrap) {
+  if (preset && (!wrap || wrap.dataset.actionType !== type)) {
+    const value = actionValueForType(el.value, type);
+    const markup = renderPinAction(value, `syncActionNoteField('${id}')`, id, el.disabled, type);
+    (wrap || el).outerHTML = markup;
+  } else if (!preset && wrap) {
     const input = document.createElement('input');
     input.type = 'text'; input.id = id; input.placeholder = '조치내용 입력';
-    input.value = el.value; input.disabled = el.disabled;
+    input.value = type === '정상' && allActionPresets().includes(normalizePinAction(el.value)) ? '' : el.value; input.disabled = el.disabled;
+    input.addEventListener('change', () => syncActionNoteField(id));
     wrap.replaceWith(input);
   }
+  syncActionNoteField(id);
 }
 
 function syncActionDoneByDefectType(val) {
@@ -3978,7 +4059,7 @@ function saveDefectEntry() {
   const shuttle1 = document.getElementById('defShuttle1').value.trim();
   const shuttle2 = document.getElementById('defShuttle2').value.trim();
   const actionDetail = document.getElementById('defActionDetail').value.trim();
-  let note = document.getElementById('defNote').value.trim();
+  let note = quantityNoteForAction(document.getElementById('defNote').value, actionDetail);
   // 입력폼에서 정상으로 저장할 때 비고가 비어 있으면 자동 문구를 기록
   if (defectType === '정상' && !note) {
     note = '특이사항없음';
@@ -4043,6 +4124,7 @@ function saveDefectEntry() {
   document.getElementById('defShuttle2').value = '';
   document.getElementById('defActionDetail').value = '';
   if (document.getElementById('defActionDetail').matches('select')) refreshPinActionLabel(document.getElementById('defActionDetail'));
+  syncShuttleFields('defActionDetail');
   document.getElementById('defNote').value = '';
   document.getElementById('defJigPhoto').value = '';
   linkedDefectDate = '';
@@ -4075,10 +4157,11 @@ function updateDefectCell(id, field, value) {
   }
   if (field === 'defectType') {
     const defectType = String(value || '').trim();
+    target.actionDetail = actionValueForType(target.actionDetail, defectType);
     if (defectType === '정상') {
       target.actionDone = '정상';
       target.note = '특이사항없음';
-      if (target.actionDetail === '지그이물제거') target.actionDetail = '';
+      if (allActionPresets().includes(normalizePinAction(target.actionDetail))) target.actionDetail = '';
     } else if (defectType) {
       target.actionDone = '조치';
       if (target.note === '특이사항없음') target.note = '';
@@ -4097,6 +4180,12 @@ function updateDefectCell(id, field, value) {
         }
       }
     }
+  }
+  if (field === 'actionDetail' || field === 'defectType') {
+    target.note = quantityNoteForAction(target.note, target.actionDetail);
+    const noteInput = document.querySelector(`tr[data-record-kind="defect"][data-record-id="${Number(id)}"] [data-action-note]`);
+    if (noteInput) noteInput.value = target.note;
+    refreshRecordShuttles(target);
   }
   if (field === 'foundTime') {
     const grp = resolveDefectGroup(target.clientGroup, target.lot, target.model);
@@ -4218,11 +4307,14 @@ function startDefectFollowup(group) {
   panel.style.cssText = 'margin:10px 0;padding:12px;border:1px solid var(--primary);border-radius:12px;background:var(--surface-sub);';
   panel.innerHTML = `
     <div style="font-weight:800;margin-bottom:6px;">➕ 기존 기록의 후속 조치 추가</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${escapeHtml(source.lot || '로트번호 없음')} / ${escapeHtml(source.model || '')}의 공통 정보를 복사합니다. 불량유형·조치유무·조치내용만 새로 입력하세요.</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${escapeHtml(source.lot || '로트번호 없음')} / ${escapeHtml(source.model || '')}의 공통 정보를 복사합니다. 불량유형·조치유무·조치내용·비고를 입력하세요.</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;">
       <div class="form-group" style="margin:0;"><label>불량유형</label><input id="followupDefectType" type="text" list="defectTypeList" placeholder="불량유형 입력" oninput="syncPinActionField(this.value, 'followupActionDetail')" onchange="syncPinActionField(this.value, 'followupActionDetail')"></div>
       <div class="form-group" style="margin:0;"><label>조치유무</label><select id="followupActionDone"><option value="조치" selected>조치</option><option value="재조치">재조치</option><option value="확인">확인</option><option value="보고">보고</option><option value="정상">정상</option></select></div>
-      <div class="form-group" style="margin:0;grid-column:1/-1;"><label>조치내용</label><input id="followupActionDetail" type="text" placeholder="새 조치내용 입력"></div>
+      <div class="form-group" style="margin:0;grid-column:1/-1;"><label>조치내용</label><input id="followupActionDetail" type="text" placeholder="새 조치내용 입력" onchange="syncActionNoteField(this.id)"></div>
+      <div class="form-group" style="margin:0;"><label>셔틀1</label><input id="followupShuttle1" type="text" value="${escapeHtml(source.shuttle1)}" placeholder="셔틀1"></div>
+      <div class="form-group" style="margin:0;"><label>셔틀2</label><input id="followupShuttle2" type="text" value="${escapeHtml(source.shuttle2)}" placeholder="셔틀2"></div>
+      <div class="form-group" style="margin:0;grid-column:1/-1;"><label>비고</label><input id="followupNote" type="text" placeholder="비고" value="${escapeHtml(String(source.note || '').split(' / ').filter(part => !/^\s*(선별수량|전수재검수량)\s*[:：]/.test(part)).join(' / '))}"></div>
     </div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
       <button type="button" class="btn btn-primary" onclick="saveDefectFollowup(${Number(source.id)})">💾 후속 조치 저장</button>
@@ -4253,6 +4345,9 @@ function saveDefectFollowup(sourceId) {
     defectType,
     actionDone,
     actionDetail,
+    shuttle1: document.getElementById('followupShuttle1')?.value || '',
+    shuttle2: document.getElementById('followupShuttle2')?.value || '',
+    note: quantityNoteForAction(document.getElementById('followupNote')?.value, actionDetail),
     followUpOf: Number(source.id)
   };
   delete followup.excelReflected;
@@ -4338,10 +4433,10 @@ function renderClientDefectTable(group, countId, tbodyId) {
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.loadCnt)}" onchange="updateDefectCell(${item.id},'loadCnt',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.freq)}" onchange="updateDefectCell(${item.id},'freq',this.value)"></td>
       <td>${renderSelectOptions(['정상','확인','보고','조치','재조치'], item.actionDone, `updateDefectCell(${item.id},'actionDone',this.value); renderDefects();`, 'width:70px;')}</td>
-      <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.shuttle1)}" onchange="updateDefectCell(${item.id},'shuttle1',this.value)"></td>
-      <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.shuttle2)}" onchange="updateDefectCell(${item.id},'shuttle2',this.value)"></td>
-      <td>${String(item.defectType || '').trim() === '핀덴트' ? renderPinAction(item.actionDetail, `updateDefectCell(${item.id},'actionDetail',this.value)`, '', equipLockOn) : `<input class="cell-input"${disAttr} style="width:130px;" value="${escapeHtml(item.actionDetail)}" onchange="updateDefectCell(${item.id},'actionDetail',this.value)">`}</td>
-      <td><input class="cell-input"${disAttr} style="width:100px;" value="${escapeHtml(item.note)}" onchange="updateDefectCell(${item.id},'note',this.value)"></td>
+      <td>${shuttleControlMarkup(shuttleOptions(item.defectType,item.actionDetail), item.shuttle1, {field:'shuttle1',rowId:item.id,locked:equipLockOn,label:'셔틀1'})}</td>
+      <td>${shuttleControlMarkup(shuttleOptions(item.defectType,item.actionDetail), item.shuttle2, {field:'shuttle2',rowId:item.id,locked:equipLockOn,label:'셔틀2'})}</td>
+      <td>${pinActionOptions(item.defectType).length ? renderPinAction(item.actionDetail, `updateDefectCell(${item.id},'actionDetail',this.value)`, '', equipLockOn, String(item.defectType || '').trim()) : `<input class="cell-input"${disAttr} style="width:130px;" value="${escapeHtml(item.actionDetail)}" onchange="updateDefectCell(${item.id},'actionDetail',this.value)">`}</td>
+      <td><input class="cell-input" data-action-note${disAttr} style="width:170px;" value="${escapeHtml(item.note)}" onchange="updateDefectCell(${item.id},'note',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:76px; text-align:center;" value="${escapeHtml(item.jigPhoto)}" onchange="updateDefectCell(${item.id},'jigPhoto',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:72px; text-align:center;" value="${escapeHtml(item.setter)}" onchange="updateDefectCell(${item.id},'setter',this.value)"></td>
       <td style="text-align:center; padding:0 4px;"><button class="btn btn-sm"${disAttr} style="color:#ef4444; border-color:#fecaca;" onclick="deleteDefect(${item.id})">✕</button></td>
