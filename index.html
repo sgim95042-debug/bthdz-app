@@ -1429,7 +1429,16 @@ body.dark-mode #page-equip{
 #iosPanel .item.pin-action-option::before{content:""}
 #iosPanel .item.pin-action-option .pin-option-label{white-space:pre-line;line-height:1.35;text-align:center;grid-column:2}
 #iosPanel .item.pin-action-option[aria-pressed=true]::after{grid-column:3}
-</style></head>
+</style><style id="shuttle-diagonal-style">
+/* Explicit '/' values are drawn as a real cell-height diagonal, bottom left to top right. */
+.excel-table td.shuttle-table-cell.shuttle-diagonal{position:relative}
+.excel-table td.shuttle-table-cell.shuttle-diagonal::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom right,transparent calc(50% - .65px),var(--text,#19191e) calc(50% - .65px),var(--text,#19191e) calc(50% + .65px),transparent calc(50% + .65px))}
+.excel-table td.shuttle-table-cell.shuttle-diagonal select.shuttle-dropdown{appearance:none!important;-webkit-appearance:none!important;background:transparent!important;background-image:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;opacity:1!important;cursor:pointer}
+.excel-table td.shuttle-table-cell.shuttle-diagonal select.shuttle-dropdown option{color:var(--text)!important;-webkit-text-fill-color:var(--text)!important;background:var(--card)}
+.excel-table td.shuttle-table-cell.shuttle-diagonal select.shuttle-dropdown:disabled{cursor:default}
+.excel-table td.shuttle-table-cell.shuttle-diagonal select.shuttle-dropdown:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+</style>
+</head>
 <body>
 
 <!-- 커스텀 확인 모달 -->
@@ -1849,11 +1858,11 @@ body.dark-mode #page-equip{
         </div>
         <div class="form-group">
           <label>셔틀1</label>
-          <select id="defShuttle1" class="shuttle-dropdown" aria-label="셔틀1" onchange="handleShuttleChoice(this)" data-shuttle-mode="조치|간헐" data-shuttle-last=""><option value="">선택없음</option><option value="조치">조치</option><option value="간헐">간헐</option></select>
+          <select id="defShuttle1" class="shuttle-dropdown" aria-label="셔틀1" onchange="handleShuttleChoice(this)" data-shuttle-mode="조치|간헐" data-shuttle-last=""><option value="">선택없음</option><option value="조치">조치</option><option value="간헐">간헐</option><option value="/">대각선 (/)</option></select>
         </div>
         <div class="form-group">
           <label>셔틀2</label>
-          <select id="defShuttle2" class="shuttle-dropdown" aria-label="셔틀2" onchange="handleShuttleChoice(this)" data-shuttle-mode="조치|간헐" data-shuttle-last=""><option value="">선택없음</option><option value="조치">조치</option><option value="간헐">간헐</option></select>
+          <select id="defShuttle2" class="shuttle-dropdown" aria-label="셔틀2" onchange="handleShuttleChoice(this)" data-shuttle-mode="조치|간헐" data-shuttle-last=""><option value="">선택없음</option><option value="조치">조치</option><option value="간헐">간헐</option><option value="/">대각선 (/)</option></select>
         </div>
         <div class="form-group" style="grid-column: span 2;">
           <label>조치내용</label>
@@ -3844,10 +3853,10 @@ function shuttleOptions(defectType, actionDetail) {
 }
 function shuttleOptionMarkup(options, current) {
   const value = String(current ?? '');
-  const choices = ['', ...options.filter(v => v !== '__SHUTTLE_CUSTOM__')];
+  const choices = ['', ...options.filter(v => v !== '__SHUTTLE_CUSTOM__' && v !== '/'), '/'];
   if (value && !choices.includes(value) && value !== '__SHUTTLE_CUSTOM__') choices.push(value);
   if (options.includes('__SHUTTLE_CUSTOM__')) choices.push('__SHUTTLE_CUSTOM__');
-  return choices.map(v => `<option value="${escapeHtml(v)}"${v === value ? ' selected' : ''}>${escapeHtml(v === '__SHUTTLE_CUSTOM__' ? '직접 입력…' : v || '선택없음')}</option>`).join('');
+  return choices.map(v => `<option value="${escapeHtml(v)}"${v === value ? ' selected' : ''}>${escapeHtml(v === '__SHUTTLE_CUSTOM__' ? '직접 입력…' : v === '/' ? '대각선 (/)' : v || '선택없음')}</option>`).join('');
 }
 function shuttleControlMarkup(options, current, {id = '', field = '', rowId = null, locked = false, label = ''} = {}) {
   const value = String(current ?? '');
@@ -3870,7 +3879,16 @@ function handleShuttleChoice(el, rowId = null, field = '') {
     el.value = value;
   }
   el.dataset.shuttleLast = el.value;
+  refreshShuttleDiagonal(el);
   if (rowId !== null) updateDefectCell(rowId, field, el.value);
+}
+function refreshShuttleDiagonal(el) {
+  const cell = el.closest('td.shuttle-table-cell');
+  if (cell) cell.classList.toggle('shuttle-diagonal', el.value === '/');
+}
+function shuttleCellMarkup(item,field,label) {
+  const diagonal = String(item[field] ?? '') === '/';
+  return `<td class="shuttle-table-cell${diagonal ? ' shuttle-diagonal' : ''}">${shuttleControlMarkup(shuttleOptions(item.defectType,item.actionDetail),item[field],{field,rowId:item.id,locked:equipLockOn,label})}</td>`;
 }
 function updateShuttleSelect(el, choices, value) {
   const mode = choices.join('|');
@@ -3882,6 +3900,7 @@ function updateShuttleSelect(el, choices, value) {
   el.value = current;
   el.dataset.shuttleMode = mode;
   el.dataset.shuttleLast = current;
+  refreshShuttleDiagonal(el);
 }
 function syncShuttleFields(actionId) {
   const followup = actionId === 'followupActionDetail';
@@ -4466,8 +4485,8 @@ function renderClientDefectTable(group, countId, tbodyId) {
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.loadCnt)}" onchange="updateDefectCell(${item.id},'loadCnt',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:64px; text-align:center;" value="${escapeHtml(item.freq)}" onchange="updateDefectCell(${item.id},'freq',this.value)"></td>
       <td>${renderSelectOptions(['정상','확인','보고','조치','재조치'], item.actionDone, `updateDefectCell(${item.id},'actionDone',this.value); renderDefects();`, 'width:70px;')}</td>
-      <td>${shuttleControlMarkup(shuttleOptions(item.defectType,item.actionDetail), item.shuttle1, {field:'shuttle1',rowId:item.id,locked:equipLockOn,label:'셔틀1'})}</td>
-      <td>${shuttleControlMarkup(shuttleOptions(item.defectType,item.actionDetail), item.shuttle2, {field:'shuttle2',rowId:item.id,locked:equipLockOn,label:'셔틀2'})}</td>
+      ${shuttleCellMarkup(item,'shuttle1','셔틀1')}
+      ${shuttleCellMarkup(item,'shuttle2','셔틀2')}
       <td>${pinActionOptions(item.defectType).length ? renderPinAction(item.actionDetail, `updateDefectCell(${item.id},'actionDetail',this.value)`, '', equipLockOn, String(item.defectType || '').trim()) : `<input class="cell-input"${disAttr} style="width:130px;" value="${escapeHtml(item.actionDetail)}" onchange="updateDefectCell(${item.id},'actionDetail',this.value)">`}</td>
       <td><input class="cell-input" data-action-note${disAttr} style="width:170px;" value="${escapeHtml(item.note)}" onchange="updateDefectCell(${item.id},'note',this.value)"></td>
       <td><input class="cell-input"${disAttr} style="width:76px; text-align:center;" value="${escapeHtml(item.jigPhoto)}" onchange="updateDefectCell(${item.id},'jigPhoto',this.value)"></td>
