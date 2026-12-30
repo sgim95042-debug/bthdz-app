@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>테테</title>
-<style>
+<style id="work-app-styles">
+
   :root {
     --bg: #f1f5f9;
     --card: #ffffff;
@@ -740,8 +741,8 @@
     background: var(--card);
   }
 
-</style>
-<style>:root{--bg:#f2f2f7;--card:#fff;--text:#19191e;--muted:#656572;--border:#dedee6;--primary:#086bdb;--surface-head:#e9edf5;--surface-sub:#f2f2f7;--surface-row-alt:#f8f9fd;--input-bg:#f5f5f9;--bar:#ffffffdf;--tint:#e5f0ff;--pick:#066ad9;--soft:#efeff5;--sheet:#fcfcfff7;--fog:#171c344d;--sub:#656572}
+
+:root{--bg:#f2f2f7;--card:#fff;--text:#19191e;--muted:#656572;--border:#dedee6;--primary:#086bdb;--surface-head:#e9edf5;--surface-sub:#f2f2f7;--surface-row-alt:#f8f9fd;--input-bg:#f5f5f9;--bar:#ffffffdf;--tint:#e5f0ff;--pick:#066ad9;--soft:#efeff5;--sheet:#fcfcfff7;--fog:#171c344d;--sub:#656572}
 body.dark-mode{--bg:#050507;--card:#1c1c1e;--text:#f8f8fa;--muted:#b4b4bf;--border:#35353c;--primary:#61afff;--surface-head:#32323b;--surface-sub:#2c2c30;--surface-row-alt:#25252c;--input-bg:#2c2c30;--bar:#212126ed;--tint:#17355b;--pick:#74baff;--soft:#303036;--sheet:#202024fa;--fog:#0008;--sub:#b4b4bf;--modal-bg:#222227;color-scheme:dark}
 html body{background:var(--bg);padding-bottom:calc(97px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
 body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;letter-spacing:-.25px}
@@ -808,7 +809,8 @@ html:has(#iosPanel[open]){overflow:hidden}
 #iosPanel .days button.on,#iosPanel button.ok{background:#0876eb;color:white;font-weight:650}
 #iosPanel .clock{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0;font-size:24px}
 #iosPanel .clock input{width:90px;font-size:30px;text-align:center}
-</style><style>#page-equip #eqTools{display:grid;gap:8px;padding:9px;background:var(--bar);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);top:var(--headH,57px);z-index:95}
+
+#page-equip #eqTools{display:grid;gap:8px;padding:9px;background:var(--bar);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);top:var(--headH,57px);z-index:95}
 #eqRooms,#eqCounts{display:grid;gap:5px;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
 #eqRooms{background:var(--soft);padding:3px;border-radius:13px}
 #eqTools button{font-size:12px;font-weight:700;border-radius:10px;cursor:pointer;margin:0;padding:5px 0;min-height:32px;white-space:nowrap}
@@ -871,7 +873,8 @@ html:has(#iosPanel[open]){overflow:hidden}
 #workBackupDialog #workBackupReview{padding:12px;margin-top:12px;border-radius:12px;background:var(--surface-sub);font-size:13px}
 #workBackupDialog .backup-note{color:var(--muted);font-size:11px;margin-bottom:0}
 @media(max-width:380px){#appContent .app-header-title{font-size:17px;gap:6px}.work-header-actions .theme-toggle-btn{padding-inline:8px}}
-</style><style id="excel-tracking-style">
+
+
 .excel-track-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0 8px;padding:7px;border:1px solid var(--border);border-radius:10px;background:var(--surface-sub)}
 .excel-track-tools .btn{min-height:30px;padding:4px 7px;font-size:11px}
 .excel-track-tools .btn:disabled{opacity:.5;cursor:default}
@@ -882,8 +885,8 @@ body.dark-mode .excel-track-tools .excel-track-done:not(:disabled){color:#142031
 .excel-track-filters{display:flex;gap:3px;flex-wrap:wrap}
 .excel-track-tools small{flex-basis:100%;color:var(--muted);font-size:10px}
 .excel-done-chip{display:block;margin:1px auto 0;padding:1px 2px;width:max-content;border-radius:4px;background:var(--tint);color:var(--pick);font-size:9px;font-weight:800;line-height:1.1;white-space:nowrap}
-</style>
-<style id="work-reset-style">
+
+
 #workResetOpen{color:#bc3345!important}
 body.dark-mode #workResetOpen{color:#ffa8b6!important}
 #workResetDialog{width:min(420px,calc(100% - 26px));box-sizing:border-box;border:1px solid var(--border);border-radius:20px;padding:16px;background:var(--card);color:var(--text);box-shadow:0 20px 64px #0005}
@@ -894,8 +897,8 @@ body.dark-mode #workResetOpen{color:#ffa8b6!important}
 .work-reset-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:13px}
 .work-reset-actions .btn{min-height:38px}
 @media(max-width:380px){#appContent .app-header-title{min-width:0;white-space:nowrap;font-size:16px}.work-header-actions{gap:4px}.work-header-actions .theme-toggle-btn{padding-inline:6px}}
-</style>
-<style id="work-shared-lock-style">
+
+
 #workLockBtn[aria-pressed="true"]{background:#ffe8eb!important;color:#a91d35!important;box-shadow:inset 0 0 0 1px #f1bdc6}
 body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;color:#ffbdc9!important;box-shadow:inset 0 0 0 1px #744350}
 #workLockBtn[aria-pressed="false"]{background:var(--soft)!important;color:var(--text)!important}
@@ -906,8 +909,8 @@ body.dark-mode #workLockBtn[aria-pressed="true"]{background:#462733!important;co
  #appContent .app-header-title{flex:1 0 100%}
  #appContent .work-header-actions{flex:1 0 100%;margin-left:0}
 }
-</style>
-<style id="work-ios-refined">
+
+
 /* iPhone-inspired visual layer. Existing workflow and storage are untouched. */
 :root{
   --bg:#f2f4f8;--card:#fff;--text:#182131;--muted:#59667a;--border:#dce2ec;
@@ -1011,8 +1014,8 @@ html body{background:var(--bg);padding-bottom:calc(102px + env(safe-area-inset-b
 #workBackupDialog::backdrop,#workResetDialog::backdrop{background:var(--fog);backdrop-filter:blur(5px)}
 @media(max-width:360px){#appContent .card{padding:11px}}
 @media(prefers-reduced-motion:reduce){#appContent *,dialog{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-</style>
-<style id="work-redesigned-layout">
+
+
 :root{--work-headspace:var(--work-header-height,58px);--work-nav-base:calc(77px + env(safe-area-inset-bottom));--work-accent-edge:#d9e6fa;--work-lead:#f6f9ff}
 body.dark-mode{--work-accent-edge:#425475;--work-lead:#212d42}
 #appContent .work-start{background:linear-gradient(135deg,var(--work-lead),var(--card) 82%);border:1px solid var(--work-accent-edge);border-radius:22px;padding:13px;margin-bottom:12px;box-shadow:var(--ios-shadow)}
@@ -1020,11 +1023,12 @@ body.dark-mode{--work-accent-edge:#425475;--work-lead:#212d42}
 .work-kicker{display:block;font-size:9px;letter-spacing:.12em;font-weight:800;color:var(--pick)}
 .work-start-heading h2{font-size:23px;letter-spacing:-.9px;margin:2px 0 0;line-height:1.2}
 .work-outline{border:1px solid var(--border);border-radius:100px;padding:6px 9px;color:var(--pick);background:var(--card);font:inherit;font-weight:700;font-size:11px;min-height:31px}
-.work-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.work-shortcut{display:grid;justify-items:start;gap:4px;min-width:0;padding:9px 6px;border-radius:13px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer}
-.work-shortcut>span{display:grid;place-items:center;width:24px;height:24px;background:var(--tint);color:var(--pick);border-radius:8px;font-size:15px;font-weight:800}
+.work-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.work-shortcut{display:grid;grid-template-columns:25px minmax(0,1fr);align-items:center;justify-items:start;gap:2px 7px;min-width:0;padding:8px 9px;border-radius:13px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.work-shortcut>span{grid-row:1/3;display:grid;place-items:center;width:24px;height:24px;background:var(--tint);color:var(--pick);border-radius:8px;font-size:15px;font-weight:800}
 .work-shortcut strong{font-size:11.5px;line-height:1.35}
-.work-shortcut small{color:var(--muted);font-size:10px}
+.work-shortcut small{color:var(--muted);font-size:10px;grid-column:2}
+.work-date-summary{display:block;color:var(--muted);font-size:11px;margin-top:4px}
 .work-shortcut:hover,.work-shortcut:focus-visible{border-color:var(--pick)}
 #workSourceCard{scroll-margin-top:calc(var(--work-headspace) + 10px)}
 #workLookupCard #reportSearchInput{padding-left:12px;min-height:44px;border-radius:13px}
@@ -1036,11 +1040,25 @@ body.dark-mode{--work-accent-edge:#425475;--work-lead:#212d42}
  position:sticky;top:calc(var(--work-headspace) + 4px);z-index:6;background:var(--surface-head);
  border:1px solid var(--border);box-shadow:0 3px 8px #161c2812;
 }
-#appContent .excel-track-filters{grid-column:1;justify-self:start}
-#appContent .excel-track-count{grid-column:2;grid-row:1;white-space:nowrap;margin:0}
+#appContent .excel-track-filters{grid-column:1;grid-row:2;justify-self:start}
+#appContent .excel-track-count{grid-column:2;grid-row:2;white-space:nowrap;margin:0}
 #appContent .work-selection-actions{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 #appContent .work-selection-count{margin-left:auto;color:var(--pick);font-weight:750;font-size:11px}
 #appContent .excel-track-tools small{grid-column:1/-1}
+#appContent .work-record-search{grid-column:1/-1;grid-row:1;display:flex;gap:5px;min-width:0}
+#appContent .work-record-search input{flex:1;min-width:0;width:0;min-height:32px;font-size:12px}
+#appContent .work-record-search button{flex:none}
+#appContent .work-lookup-actions{display:flex;flex-wrap:wrap;gap:5px}
+#appContent .work-defect-group-nav small{display:inline-block;font-size:10px;color:var(--muted);margin-left:3px;font-weight:650}
+#appContent .work-form-nav .record-subnav-btn.active{background:var(--card);color:var(--pick)}
+#appContent .work-extra-fields{border:1px solid var(--border);border-radius:12px;background:var(--surface-sub);padding:9px;min-width:0}
+#appContent .work-extra-fields>summary{font-size:12px;font-weight:750;color:var(--text);cursor:pointer}
+#appContent .work-extra-fields[open]>summary{margin-bottom:9px}
+#appContent .work-extra-fields .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#appContent #defExtraCount{font-size:10px;font-weight:650;color:var(--pick)}
+#appContent .work-continue{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);white-space:nowrap}
+#appContent .work-continue input{width:15px;height:15px;min-height:0;margin:0;accent-color:var(--primary)}
+#appContent #recordTableDefect .card[hidden]{display:none!important}
 #appContent .excel-track-tools .work-copy-selected:not(:disabled){background:var(--tint);color:var(--pick)}
 #appContent :is(#page-log,#page-defect) :is(#logLot,#defLot){border-color:var(--work-accent-edge);background:var(--work-lead)}
 #appContent .work-save-dock{
@@ -1072,8 +1090,8 @@ body.dark-mode{--work-accent-edge:#425475;--work-lead:#212d42}
  .toast{bottom:24px}
 }
 @media(max-width:365px){#appContent .excel-track-tools small{display:none}#appContent .excel-track-filters .btn{padding-inline:6px}}
-</style>
-<style id="equipment-polish">
+
+
 /* Equipment map only: keep the real room grid and equipment positions. */
 #page-equip{
   --st-main:#fff1c9;--st-main-text:#785509;
@@ -1139,8 +1157,8 @@ body.dark-mode #page-equip{
  #page-equip .room-grid{gap:3px}
  #page-equip .room-grid [data-eqid] .eq-stat{font-size:8.5px}
 }
-</style>
-<style id="equipment-uniform-fit">
+
+
 /* All rooms share a slot size; use the original 5/3-column map geometry. */
 #page-equip .room-grid{
   --eq-grid-gap:4px;
@@ -1165,13 +1183,13 @@ body.dark-mode #page-equip{
 @media(max-width:359px){
  #page-equip .room-grid{--eq-grid-gap:3px;--eq-slot:min(94px,calc((100% - 12px) / 5))}
 }
-</style>
-<style id="equipment-closed-center">
+
+
 #page-equip{--st-done:#d7dfea;--st-done-text:#000}
 body.dark-mode #page-equip{--st-done:#aebbcf;--st-done-text:#000}
 #page-equip .room-grid:is(#grid-room1,#grid-room4){justify-content:center}
-</style>
-<style id="equipment-status-scan">
+
+
 #page-equip{
   --scan-main:#d8b358;--scan-down:#8daee2;--scan-recheck:#99bd89;
   --scan-first:#e7a3b8;--scan-done:#9caac0;
@@ -1182,8 +1200,8 @@ body.dark-mode #page-equip{
 }
 #page-equip .room-grid [data-eqid].missing{grid-template-rows:1fr}
 #page-equip .room-grid [data-eqid].missing .eq-stat{display:none}
-</style>
-<style id="equipment-vivid-colors">
+
+
 #page-equip{
  --st-main:#fff06b;--st-main-text:#4a3900;
  --st-down:#bfd8ff;--st-down-text:#174580;
@@ -1202,8 +1220,8 @@ body.dark-mode #page-equip{
  --scan-main:#b58e41;--scan-down:#7499de;--scan-recheck:#88b364;
  --scan-first:#e785a9;--scan-done:#91a2bf;
 }
-</style>
-<style id="equipment-centered-divider">
+
+
 #page-equip .room-grid{
   --eq-slot:min(94px,calc((100% - 24px) / 5));
   justify-content:center;
@@ -1215,8 +1233,8 @@ body.dark-mode #page-equip{
 @media(max-width:359px){
   #page-equip .room-grid{--eq-slot:min(94px,calc((100% - 20px) / 5))}
 }
-</style>
-<style id="equipment-status-more-room">
+
+
 #page-equip .room-grid [data-eqid]{
   height:52px;grid-template-rows:20px minmax(0,1fr);
   gap:2px;padding:2px;
@@ -1228,8 +1246,8 @@ body.dark-mode #page-equip{
   font-size:clamp(10.5px,2.95vw,12px);line-height:1.16;
 }
 #page-equip .room-grid [data-eqid]:not(.missing) .eq-name::after{inset-inline:3px}
-</style>
-<style id="equipment-side-by-side">
+
+
 #page-equip .room-grid [data-eqid]{
   grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);
   grid-template-rows:minmax(0,1fr);gap:2px;padding:2px;
@@ -1251,8 +1269,8 @@ body.dark-mode #page-equip{
 #page-equip .room-grid [data-eqid] .eq-stat span{
   min-width:0;max-width:100%;white-space:normal;word-break:keep-all;text-align:center;
 }
-</style>
-<style id="equipment-compact-for-capture">
+
+
 #appContent #page-equip #eqTools{gap:5px;padding:6px;border-radius:14px}
 #page-equip #eqRooms{padding:2px;gap:3px}
 #page-equip #eqRooms button{min-height:26px;padding-block:3px}
@@ -1269,8 +1287,8 @@ body.dark-mode #page-equip{
 @media(min-width:1060px){
  #page-equip #eqCounts button{min-height:30px}
 }
-</style>
-<style id="equipment-blank-status-same-columns">
+
+
 #page-equip .room-grid [data-eqid],
 #page-equip .room-grid [data-eqid].missing{
   grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);
@@ -1287,13 +1305,13 @@ body.dark-mode #page-equip{
 }
 #page-equip .room-grid [data-eqid].missing .eq-stat{display:flex;background:transparent}
 #page-equip .room-grid [data-eqid].missing .eq-stat::before{content:none}
-</style>
-<style id="equipment-status-flush">
+
+
 #page-equip .room-grid [data-eqid],
 #page-equip .room-grid [data-eqid].missing{padding:0;gap:0}
 #page-equip .room-grid [data-eqid] .eq-stat{border-radius:0;margin:0}
-</style>
-<style id="equipment-ios-tone">
+
+
 /* iOS-style equipment palette and controls; no changes outside this tab. */
 #page-equip{
   --st-main:#fff06b;--st-main-text:#4a3900;
@@ -1343,8 +1361,8 @@ body.dark-mode #page-equip{
   background:var(--eq-ios-divider);opacity:1;
 }
 #page-equip .room-grid .eq-cell.empty-slot{opacity:.23}
-</style>
-<style id="equipment-reference-tiles">
+
+
 /* Restore the photographed equipment tile treatment. Keep the current first-wait palette. */
 #page-equip{
   --st-main:#fde047;--st-main-text:#713f12;
@@ -1394,8 +1412,8 @@ body.dark-mode #page-equip{
   #page-equip .room-grid{--eq-grid-gap:3px;--eq-slot:min(98px,calc((100% - 12px) / 5))}
   #page-equip #eqCounts{gap:4px}
 }
-</style>
-<style id="equipment-fixed-typography">
+
+
 /* Keep equipment labels identical regardless of status. */
 #page-equip .room-grid [data-eqid],
 #page-equip .room-grid [data-eqid].missing {
@@ -1413,10 +1431,11 @@ body.dark-mode #page-equip{
   line-height:1.1; letter-spacing:-.22px; padding:0;
 }
 #page-equip .room-grid [data-eqid] .eq-stat span {font-size:inherit; font-weight:inherit; line-height:inherit;}
-</style>
-<style>
+
+
 .tb-stack{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:58px}.tb-label{display:none;pointer-events:none;text-align:center;line-height:1.2;color:inherit;font-size:12px}.tb-stack.is-both .tb-label{display:block}.tb-stack.is-both select{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer}.tb-stack.is-both{min-height:34px}.tb-stack:focus-within{outline:1px solid currentColor;outline-offset:2px}
-</style><style>
+
+
 .pin-action-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:130px;min-height:28px;color:var(--text)}
 .pin-action-wrap.is-form{display:flex;width:100%;min-height:40px;border:1px solid var(--border);border-radius:11px;background:var(--input-bg)}
 .pin-action-wrap.is-multiline{min-height:55px}
@@ -1429,7 +1448,8 @@ body.dark-mode #page-equip{
 #iosPanel .item.pin-action-option::before{content:""}
 #iosPanel .item.pin-action-option .pin-option-label{white-space:pre-line;line-height:1.35;text-align:center;grid-column:2}
 #iosPanel .item.pin-action-option[aria-pressed=true]::after{grid-column:3}
-</style><style id="shuttle-diagonal-style">
+
+
 /* Explicit '/' values are drawn as a real cell-height diagonal, bottom left to top right. */
 .excel-table td.shuttle-table-cell.shuttle-diagonal{position:relative}
 .excel-table td.shuttle-table-cell.shuttle-diagonal::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom right,transparent calc(50% - .65px),var(--text,#19191e) calc(50% - .65px),var(--text,#19191e) calc(50% + .65px),transparent calc(50% + .65px))}
@@ -1437,6 +1457,7 @@ body.dark-mode #page-equip{
 .excel-table td.shuttle-table-cell.shuttle-diagonal select.shuttle-dropdown option{color:var(--text)!important;-webkit-text-fill-color:var(--text)!important;background:var(--card)}
 .excel-table td.shuttle-table-cell.shuttle-diagonal select.shuttle-dropdown:disabled{cursor:default}
 .excel-table td.shuttle-table-cell.shuttle-diagonal select.shuttle-dropdown:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+
 </style>
 </head>
 <body>
@@ -1474,11 +1495,12 @@ body.dark-mode #page-equip{
   <!-- 1. 업무보고 탭 -->
   <div id="page-report" class="page active">
     <section class="work-start" aria-labelledby="workStartTitle">
-      <div class="work-start-heading"><div><span class="work-kicker">WORKSPACE</span><h2 id="workStartTitle">교대 업무</h2></div>
+      <div class="work-start-heading"><div><h2 id="workStartTitle">교대 업무</h2><small id="workDateSummary" class="work-date-summary"></small></div>
         <button class="work-outline" type="button" onclick="if(document.getElementById('reportSetupContent').style.display==='none') toggleReportSetup(); document.getElementById('workSourceCard').scrollIntoView({block:'start',behavior:'smooth'})">시트 관리 ↓</button>
       </div>
       <div class="work-shortcuts">
-        <button type="button" class="work-shortcut" onclick="openWorkShortcut('log')"><span aria-hidden="true">＋</span><strong>일지 작성</strong><small>새 검사 일지</small></button>
+        <button type="button" class="work-shortcut" onclick="openWorkShortcut('log')"><span aria-hidden="true">＋</span><strong>일지 작성</strong><small id="workDraftLogHint">검사 일지</small></button>
+        <button type="button" class="work-shortcut" onclick="openWorkShortcut('defect')"><span aria-hidden="true">＋</span><strong>부적합 작성</strong><small id="workDraftDefectHint">부적합 등록</small></button>
         <button type="button" class="work-shortcut" onclick="openWorkShortcut('pendingLog')"><span aria-hidden="true">▤</span><strong>미반영 일지</strong><small id="workStartLogs">0건</small></button>
         <button type="button" class="work-shortcut" onclick="openWorkShortcut('pendingDefect')"><span aria-hidden="true">▦</span><strong>미반영 부적합</strong><small id="workStartDefects">0건</small></button>
       </div>
@@ -1518,7 +1540,7 @@ body.dark-mode #page-equip{
     <div class="card" id="workLookupCard">
       <div class="card-header">
         <span class="card-title">🔍 엑셀 원본 그대로 조회 (<span id="rawPasteMeta">0행 × 0열</span> / 검색 <span id="reportCount">0</span>행)</span>
-        <button class="btn btn-sm" onclick="clearReportSearch()">검색 지우기</button>
+        <div class="work-lookup-actions"><button type="button" class="btn btn-sm" onclick="syncGoogleSheetData()">새로고침</button><button class="btn btn-sm" onclick="clearReportSearch()">검색 지우기</button></div>
       </div>
       <input type="text" id="reportSearchInput" placeholder="로트번호, 모델명, 고객사, 호기 등 엑셀 내용 검색 (예: B78887, 4HN, DDE)" oninput="handleReportSearch()" style="margin-bottom:8px;">
       <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">
@@ -1537,10 +1559,14 @@ body.dark-mode #page-equip{
 
   <!-- 2. 일지 탭 -->
   <div id="page-log" class="page">
+    <div class="record-subnav work-form-nav" role="group" aria-label="작성 종류">
+      <button type="button" class="record-subnav-btn active" aria-pressed="true" onclick="switchTab('log')">일지 작성</button>
+      <button type="button" class="record-subnav-btn" aria-pressed="false" onclick="switchTab('defect')">부적합 작성</button>
+    </div>
     <div class="card">
       <div class="card-header">
         <span class="card-title">✍️ 검사 일지 작성</span>
-        <button class="btn btn-sm" onclick="setNowTime()">⏱ 현재시간</button>
+        <div class="work-lookup-actions"><button type="button" class="btn btn-sm" onclick="requestWorkFormReset('log')">새로 작성</button><button class="btn btn-sm" onclick="setNowTime()">⏱ 현재시간</button></div>
       </div>
       <div id="logFormBody">
       <div class="form-grid">
@@ -1648,7 +1674,7 @@ body.dark-mode #page-equip{
           </select>
         </div>
       </div>
-      <div class="work-save-dock"><div><strong>검사 일지</strong><small>저장하면 본설비도 반영</small></div><button type="button" class="btn btn-primary" onclick="saveLogEntry()">일지 저장</button></div>
+      <div class="work-save-dock"><div><strong>검사 일지</strong><small>본설비 자동 반영</small><label class="work-continue"><input type="checkbox" id="logContinue">저장 후 계속 작성</label></div><button type="button" class="btn btn-primary" onclick="saveLogEntry()">일지 저장</button></div>
       </div>
     </div>
 
@@ -1663,6 +1689,8 @@ body.dark-mode #page-equip{
         <button type="button" class="btn btn-sm" onclick="requestFirstLogDateSync()">첫 줄 날짜로 맞추기</button>
       </div>
       <div class="excel-track-tools" id="excel-track-log">
+        <div class="work-record-search"><input type="search" id="recordSearch-log" placeholder="로트 · 모델 · 호기 · 작업자 검색" aria-label="기록 검색" oninput="renderExcelTrackGroup('log')"><button type="button" class="btn btn-sm" onclick="clearRecordSearch('log')">지우기</button></div>
+
         <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="false" onclick="setExcelView('log', 'all')">전체</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="true" onclick="setExcelView('log', 'pending')">미반영만</button>
@@ -1670,6 +1698,7 @@ body.dark-mode #page-equip{
         </div>
         <div class="work-selection-actions" aria-label="선택한 줄에 적용">
           <button type="button" class="btn btn-success btn-sm work-copy-selected" onclick="copySelectedLogsTSV()">선택 복사</button>
+          <button type="button" class="btn btn-sm" onclick="copyVisiblePending('log')" title="현재 검색 결과의 미반영 기록만 복사">미반영 복사</button>
         <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('log', true)" disabled>반영 완료</button>
         <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('log', false)" disabled>완료 취소</button>
           <span class="work-selection-count" aria-live="polite"></span>
@@ -1713,12 +1742,16 @@ body.dark-mode #page-equip{
 
   <!-- 2-2. 부적합 탭 -->
   <div id="page-defect" class="page">
+    <div class="record-subnav work-form-nav" role="group" aria-label="작성 종류">
+      <button type="button" class="record-subnav-btn" aria-pressed="false" onclick="switchTab('log')">일지 작성</button>
+      <button type="button" class="record-subnav-btn active" aria-pressed="true" onclick="switchTab('defect')">부적합 작성</button>
+    </div>
     <div class="card">
       <div class="card-header">
         <span class="card-title">🚨 부적합 내역 작성</span>
         <div style="display:flex; gap:4px; flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" onclick="fillDefectFromLatestLog()">↩️ 최근 일지 불러오기</button>
-          <button type="button" class="btn btn-sm" onclick="setDefectNowTime()">⏱ 현재시간</button>
+          <button type="button" class="btn btn-sm" onclick="setDefectNowTime()">⏱ 현재시간</button><button type="button" class="btn btn-sm" onclick="requestWorkFormReset('defect')">새로 작성</button>
         </div>
       </div>
       <div class="form-grid">
@@ -1807,26 +1840,13 @@ body.dark-mode #page-equip{
           <label>부적합 현상 1</label>
           <input type="text" id="defSymptom1" placeholder="부적합 현상 입력">
         </div>
-        <div class="form-group">
-          <label>부적합 현상 2</label>
-          <input type="text" id="defSymptom2" placeholder="추가 현상(선택)">
-        </div>
+
         <div class="form-group">
           <label>마지막 작업자</label>
           <input type="text" id="defLastWorker" list="workerList" placeholder="선택 또는 직접 입력">
         </div>
-        <div class="form-group">
-          <label>작업자 검사 스트립도 동일</label>
-          <select id="defStripSame">
-            <option value="">선택안함</option>
-            <option value="O">O (동일)</option>
-            <option value="X">X (다름)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>조치전달 받은사람</label>
-          <input type="text" id="defReceiver" list="workerList" placeholder="선택 또는 직접 입력">
-        </div>
+
+
         <div class="form-group">
           <label>설비 로딩</label>
           <input type="text" id="defLoad" placeholder="예: 1 / 4">
@@ -1872,16 +1892,38 @@ body.dark-mode #page-equip{
           <label>비고</label>
           <input type="text" id="defNote" placeholder="비고">
         </div>
-        <div class="form-group">
-          <label>지그 핀 사진</label>
-          <input type="text" id="defJigPhoto" placeholder="예: O / X / 첨부완료">
-        </div>
+
         <div class="form-group" style="grid-column: span 2;">
           <label>기종교체 세팅자</label>
           <input type="text" id="defSetter" placeholder="기종교체 세팅자 입력" oninput="syncFirstLotBySetter(this.value)" onchange="syncFirstLotBySetter(this.value)">
         </div>
+        <details id="defOptionalFields" class="work-extra-fields" style="grid-column:1/-1">
+          <summary>추가 현상 · 검사 스트립 · 전달 · 사진 <span id="defExtraCount"></span></summary>
+          <div class="form-grid">
+        <div class="form-group">
+          <label>부적합 현상 2</label>
+          <input type="text" id="defSymptom2" placeholder="추가 현상(선택)">
+        </div>
+        <div class="form-group">
+          <label>작업자 검사 스트립도 동일</label>
+          <select id="defStripSame">
+            <option value="">선택안함</option>
+            <option value="O">O (동일)</option>
+            <option value="X">X (다름)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>조치전달 받은사람</label>
+          <input type="text" id="defReceiver" list="workerList" placeholder="선택 또는 직접 입력">
+        </div>
+        <div class="form-group">
+          <label>지그 핀 사진</label>
+          <input type="text" id="defJigPhoto" placeholder="예: O / X / 첨부완료">
+        </div>
+          </div>
+        </details>
       </div>
-      <div class="work-save-dock"><div><strong>부적합 내역</strong><small>작성한 내용을 기록표에 저장</small></div><button type="button" class="btn btn-danger" onclick="saveDefectEntry()">부적합 저장</button></div>
+      <div class="work-save-dock"><div><strong>부적합 내역</strong><label class="work-continue"><input type="checkbox" id="defContinue">저장 후 계속 작성</label></div><button type="button" class="btn btn-danger" onclick="saveDefectEntry()">부적합 저장</button></div>
     </div>
 
     <div class="card">
@@ -1893,6 +1935,8 @@ body.dark-mode #page-equip{
         </div>
       </div>
       <div class="excel-track-tools" id="excel-track-KCC">
+        <div class="work-record-search"><input type="search" id="recordSearch-KCC" placeholder="로트 · 모델 · 호기 · 작업자 검색" aria-label="기록 검색" oninput="renderExcelTrackGroup('KCC')"><button type="button" class="btn btn-sm" onclick="clearRecordSearch('KCC')">지우기</button></div>
+
         <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="false" onclick="setExcelView('KCC', 'all')">전체</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="true" onclick="setExcelView('KCC', 'pending')">미반영만</button>
@@ -1900,6 +1944,7 @@ body.dark-mode #page-equip{
         </div>
         <div class="work-selection-actions" aria-label="선택한 줄에 적용">
           <button type="button" class="btn btn-success btn-sm work-copy-selected" onclick="copySelectedDefectsTSV('KCC')">선택 복사</button>
+          <button type="button" class="btn btn-sm" onclick="copyVisiblePending('KCC')" title="현재 검색 결과의 미반영 기록만 복사">미반영 복사</button>
         <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('KCC', true)" disabled>반영 완료</button>
         <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('KCC', false)" disabled>완료 취소</button>
           <span class="work-selection-count" aria-live="polite"></span>
@@ -1960,6 +2005,8 @@ body.dark-mode #page-equip{
         </div>
       </div>
       <div class="excel-track-tools" id="excel-track-DDE">
+        <div class="work-record-search"><input type="search" id="recordSearch-DDE" placeholder="로트 · 모델 · 호기 · 작업자 검색" aria-label="기록 검색" oninput="renderExcelTrackGroup('DDE')"><button type="button" class="btn btn-sm" onclick="clearRecordSearch('DDE')">지우기</button></div>
+
         <div class="excel-track-filters" role="group" aria-label="엑셀 반영 상태로 보기">
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="all" aria-pressed="false" onclick="setExcelView('DDE', 'all')">전체</button>
           <button type="button" class="btn btn-sm excel-track-filter" data-excel-filter="pending" aria-pressed="true" onclick="setExcelView('DDE', 'pending')">미반영만</button>
@@ -1967,6 +2014,7 @@ body.dark-mode #page-equip{
         </div>
         <div class="work-selection-actions" aria-label="선택한 줄에 적용">
           <button type="button" class="btn btn-success btn-sm work-copy-selected" onclick="copySelectedDefectsTSV('DDE')">선택 복사</button>
+          <button type="button" class="btn btn-sm" onclick="copyVisiblePending('DDE')" title="현재 검색 결과의 미반영 기록만 복사">미반영 복사</button>
         <button type="button" class="btn btn-sm excel-track-done" onclick="setSelectedExcelStatus('DDE', true)" disabled>반영 완료</button>
         <button type="button" class="btn btn-sm excel-track-undo" onclick="setSelectedExcelStatus('DDE', false)" disabled>완료 취소</button>
           <span class="work-selection-count" aria-live="polite"></span>
@@ -2021,13 +2069,18 @@ body.dark-mode #page-equip{
 
   <!-- 저장된 기록표 전용 탭 -->
   <div id="page-records" class="page">
-    <div class="work-record-lead"><span class="work-kicker">RECORDS</span><strong>엑셀 반영 작업</strong><small>선택 복사 → 엑셀에 붙여넣기 → 반영 완료</small></div>
+    <div class="work-record-lead"><small>엑셀 복사 → 붙여넣기 → 반영 완료</small></div>
     <div class="record-subnav" role="tablist" aria-label="기록표 종류">
       <button type="button" class="record-subnav-btn active" data-record-view="log" onclick="showRecordTable('log')">📑 일지 기록표</button>
       <button type="button" class="record-subnav-btn" data-record-view="defect" onclick="showRecordTable('defect')">🚨 부적합 기록표</button>
     </div>
     <div id="recordTableLog"></div>
-    <div id="recordTableDefect" style="display:none;"></div>
+    <div id="recordTableDefect" style="display:none;">
+      <div class="record-subnav work-defect-group-nav" role="group" aria-label="부적합 고객사">
+        <button type="button" class="record-subnav-btn active" data-defect-group="KCC" aria-pressed="true" onclick="showDefectGroup('KCC')">KCC <small id="pendingKCC">0건</small></button>
+        <button type="button" class="record-subnav-btn" data-defect-group="DDE" aria-pressed="false" onclick="showDefectGroup('DDE')">대덕 <small id="pendingDDE">0건</small></button>
+      </div>
+    </div>
   </div>
 
   <!-- 3. 설비현황 탭 -->
@@ -2319,6 +2372,42 @@ function updateActiveTabTitle(tab, recordView = 'log') {
   if (title && titles[tab]) title.textContent = titles[tab];
 }
 
+let activeDefectGroup='KCC';
+function showDefectGroup(group) {
+  if(!['KCC','DDE'].includes(group))return;
+  activeDefectGroup=group;
+  for(const [g,id] of [['KCC','kccDefectTableBody'],['DDE','ddeDefectTableBody']]){
+    const card=document.getElementById(id)?.closest('.card');
+    if(card){card.hidden=g!==group;card.style.display=g===group?'':'none'}
+  }
+  document.querySelectorAll('[data-defect-group]').forEach(b=>{
+    const selected=b.dataset.defectGroup===group;
+    b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
+  });
+}
+function updateDefectPendingBadges() {
+  for(const group of ['KCC','DDE']){
+    const el=document.getElementById('pending'+group);
+    if(el)el.textContent=getEntriesByGroup(group).filter(r=>!isExcelReflected(r)).length+'건 미반영';
+  }
+}
+function recordMatchesSearch(row,group) {
+  const query=String(document.getElementById('recordSearch-'+group)?.value||'').trim().toLowerCase();
+  if(!query)return true;
+  const norm=v=>String(v??'').toLowerCase().replace(/[\s-]+/g,'');
+  const hay=Object.values(row).filter(v=>typeof v==='string'||typeof v==='number').map(norm).join(' ');
+  return query.split(/\s+/).every(token=>hay.includes(norm(token)));
+}
+function clearRecordSearch(group) {
+  const input=document.getElementById('recordSearch-'+group);if(input)input.value='';
+  renderExcelTrackGroup(group);
+}
+function copyVisiblePending(group) {
+  const view=excelTrackingViews[group];if(!view)return;
+  setExcelView(group,'pending');
+  toggleAllTableRows(view.body,true);
+  if(group==='log')copySelectedLogsTSV();else copySelectedDefectsTSV(group);
+}
 function showRecordTable(which) {
   const page = document.getElementById('page-records');
   if (!page) return;
@@ -2358,6 +2447,7 @@ function showRecordTable(which) {
     if (dde && dde.closest('.card') && dde.closest('.card').parentElement !== defect) {
       defect.appendChild(dde.closest('.card'));
     }
+    showDefectGroup(activeDefectGroup);
   } else {
     renderLogs();
   }
@@ -2385,6 +2475,43 @@ function resetLogEntryForm() {
   if (form) form.style.display = '';
 }
 
+// Local UI drafts remain in the current page while switching tabs.
+const workDraftFields = {
+  log:['logLot','logModel','logClient','logEquip','logLoad','logJig','logSetter'],
+  defect:['defLot','defModel','defEquip','defSymptom1','defSymptom2','defReceiver','defLoad','defShuttle1','defShuttle2','defActionDetail','defNote','defJigPhoto','defSetter','defActionTime','defLastWorker','defStripSame','defTopBottom']
+};
+const extraDefectFields = ['defSymptom2','defStripSame','defReceiver','defJigPhoto'];
+function hasWorkDraft(kind) {
+  return (workDraftFields[kind] || []).some(id => {
+    const v=String(document.getElementById(id)?.value || '').trim();
+    return v && !(id==='defNote' && v==='특이사항없음');
+  }) || (kind==='log' && !['','검사전'].includes(document.getElementById('logWorker')?.value || ''));
+}
+function updateWorkDraftIndicators() {
+  for (const [kind,id,label] of [['log','workDraftLogHint','검사 일지'],['defect','workDraftDefectHint','부적합 등록']]) {
+    const el=document.getElementById(id);
+    if(el)el.textContent=hasWorkDraft(kind)?'작성 중 · 이어서':label;
+  }
+  const extra=document.getElementById('defExtraCount');
+  if(extra){const n=extraDefectFields.filter(id=>String(document.getElementById(id)?.value||'').trim()).length;extra.textContent=n?n+'개 입력':''}
+}
+function resetDefectEntryForm() {
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value};
+  for(const id of workDraftFields.defect)set(id,'');
+  set('defType','핀덴트');set('defFirstLot','연속로트');set('defRoom','3');set('defFreq','검사전');set('defActionDone','정상');
+  linkedDefectDate='';syncActionDoneByDefectType('핀덴트');setDefectNowTime(false);
+  const extra=document.getElementById('defOptionalFields');if(extra)extra.open=false;
+}
+function requestWorkFormReset(kind) {
+  const reset=()=>{
+    if(kind==='log'){
+      const shift=document.getElementById('logShift').value,checker=document.getElementById('logChecker').value;
+      resetLogEntryForm();document.getElementById('logShift').value=shift;document.getElementById('logChecker').value=checker;
+    } else resetDefectEntryForm();
+    updateWorkDraftIndicators();
+  };
+  if(hasWorkDraft(kind))openConfirmModal('새로 작성','현재 작성 중인 입력값만 지울까요? 저장된 기록은 유지됩니다.',reset);else reset();
+}
 function switchTab(tab, btn, preserveLogForm = false) {
   const previousPage = document.querySelector('.page.active')?.id;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -2401,15 +2528,16 @@ function switchTab(tab, btn, preserveLogForm = false) {
   if (!activeTopButton) activeTopButton = Array.from(document.querySelectorAll('.top-nav .nav-btn')).find(b => (b.getAttribute('onclick') || '').includes("'" + tab + "'"));
   if (activeTopButton) activeTopButton.classList.add('active');
 
-  document.querySelectorAll('.record-subnav-btn').forEach(b => {
+  document.querySelectorAll('#page-records [data-record-view]').forEach(b => {
     b.classList.toggle('active', b.dataset.recordView === tab);
     b.setAttribute('aria-selected', b.dataset.recordView === tab ? 'true' : 'false');
   });
   if (tab === 'equip') {renderAllEquipGrids();eqJump(0);}
   if (tab === 'handover') renderHandover();
-  if (tab === 'log') { if (!preserveLogForm) resetLogEntryForm(); }
-  if (tab === 'defect') { refreshWorkDateFields(); renderDefects(); }
+  if (tab === 'log') { refreshWorkDateFields(); if (!hasWorkDraft('log') && !preserveLogForm) setNowTime(false); }
+  if (tab === 'defect') { refreshWorkDateFields(); if (!hasWorkDraft('defect')) setDefectNowTime(false); updateWorkDraftIndicators(); renderDefects(); }
   if (tab === 'records') { renderLogs(); renderDefects(); showRecordTable('log'); }
+  updateWorkDraftIndicators();
   if (tab !== 'equip' && previousPage !== 'page-' + tab) window.scrollTo({top:0,behavior:'instant'});
 }
 
@@ -2839,7 +2967,13 @@ function renderReportList() {
   renderRawPasteGrid();
 }
 
-function moveToLog(client, model, lot) {
+function requestWorkFormResetForImportLog() {
+  const shift=document.getElementById('logShift').value,checker=document.getElementById('logChecker').value;
+  resetLogEntryForm();document.getElementById('logShift').value=shift;document.getElementById('logChecker').value=checker;
+}
+function moveToLog(client, model, lot, confirmed = false) {
+  if(!confirmed && hasWorkDraft('log')){openConfirmModal('일지 불러오기','작성 중인 일지를 새 업무보고 내용으로 바꿀까요?',()=>moveToLog(client,model,lot,true));return;}
+  if(confirmed)requestWorkFormResetForImportLog();
   const resolvedClient = (client === 'DDE' || client === '해성') ? client : 'KCC';
   document.getElementById('logClient').value = resolvedClient;
   document.getElementById('logModel').value = model;
@@ -2893,6 +3027,7 @@ function refreshWorkDateFields() {
   const firstDate = firstLogWorkDate();
   if (log) { log.value = date; log.readOnly = !!firstDate; }
   if (defect) { defect.value = firstDate || linkedDefectDate || date; defect.readOnly = !!firstDate; }
+  const label=document.getElementById('workDateSummary');if(label)label.textContent='작업일 '+date;
 }
 
 function setSharedWorkDate(value) {
@@ -3068,6 +3203,14 @@ function saveLogEntry() {
 
   // 저장 후 작성 폼은 유지하고 다음 기록을 위한 기본값으로 정리한다.
   resetLogEntryForm();
+  if (document.getElementById('logContinue')?.checked) {
+    document.getElementById('logShift').value=shift;
+    document.getElementById('logChecker').value=checker;
+    renderLogs();renderAllEquipGrids();updateWorkDraftIndicators();
+    showToast('일지 저장 완료 · 다음 일지를 작성하세요.');
+    window.scrollTo({top:0,behavior:'instant'});
+    return;
+  }
   const recordsTabBtn = document.querySelector('.nav-btn[onclick*="switchTab(\'records\'"]');
   switchTab('records', recordsTabBtn);
   showRecordTable('log');
@@ -3181,6 +3324,7 @@ function refreshExcelTrackTools(group, clearHeader = false) {
   const pendingDefects = document.getElementById('workStartDefects');
   if (pendingLogs) pendingLogs.textContent = logEntries.filter(row => !isExcelReflected(row)).length + '건';
   if (pendingDefects) pendingDefects.textContent = defectEntries.filter(row => !isExcelReflected(row)).length + '건';
+  updateDefectPendingBadges();
   const table = document.getElementById(view.body)?.closest('table');
   const header = table?.querySelector('thead input[type=checkbox]');
   if (header) {
@@ -3191,7 +3335,7 @@ function refreshExcelTrackTools(group, clearHeader = false) {
 }
 
 function openWorkShortcut(target) {
-  if (target === 'log') switchTab('log');
+  if (target === 'log' || target === 'defect') switchTab(target);
   else {
     const defect = target === 'pendingDefect';
     switchTab('records');
@@ -3199,8 +3343,10 @@ function openWorkShortcut(target) {
       setExcelView('KCC','pending');
       setExcelView('DDE','pending');
       showRecordTable('defect');
+      clearRecordSearch('KCC');clearRecordSearch('DDE');
+      showDefectGroup(!getEntriesByGroup('KCC').some(r=>!isExcelReflected(r))&&getEntriesByGroup('DDE').some(r=>!isExcelReflected(r))?'DDE':'KCC');
     } else {
-      setExcelView('log','pending');
+      clearRecordSearch('log');setExcelView('log','pending');
     }
   }
   window.scrollTo({top:0,behavior:'instant'});
@@ -3221,6 +3367,7 @@ function inExcelView(row, group) {
 }
 
 function emptyExcelViewMessage(group, defaultMessage) {
+  if(String(document.getElementById('recordSearch-'+group)?.value||'').trim())return '검색과 필터에 맞는 기록이 없어요.';
   const mode = excelTrackingViews[group].mode;
   if (mode === 'done') return '반영 완료된 기록이 없어요.';
   if (mode === 'pending') return '미반영 기록이 없어요.';
@@ -3269,7 +3416,7 @@ document.addEventListener('change', event => {
 function renderLogs() {
   const tbody = document.getElementById('logTableBody');
   const scope = getExcelScope('log');
-  const filtered = scope.filter(row => inExcelView(row,'log'));
+  const filtered = scope.filter(row => inExcelView(row,'log') && recordMatchesSearch(row,'log'));
   document.getElementById('logCount').textContent = filtered.length;
   if (filtered.length === 0) {
     tbody.innerHTML = '<tr><td colspan="17" style="text-align:center; color:var(--muted); padding:16px;">' +
@@ -4038,25 +4185,30 @@ function applyLogEntryToDefectForm(entry) {
   return grp;
 }
 
-function moveLogToDefect(id) {
+function moveLogToDefect(id, confirmed = false) {
   const target = logEntries.find(x => x.id === id);
   if (!target) {
     showToast('해당 일지 항목을 찾을 수 없습니다.');
     return;
   }
+  if (!confirmed && hasWorkDraft('defect')) { openConfirmModal('부적합 불러오기','작성 중인 부적합을 선택한 일지 내용으로 바꿀까요?',()=>moveLogToDefect(id,true)); return; }
+  resetDefectEntryForm();
   const grp = applyLogEntryToDefectForm(target);
   setEquipLockState(false, `${getDefectGroupLabel(grp)} 부적합 작성 화면으로 이동합니다. 방지 OFF로 전환되었습니다.`);
   // 일지에서 부적합으로 이동하면 먼저 입력 화면을 열고, 저장 후 기록표로 이동합니다.
   switchTab('defect');
 }
 
-function fillDefectFromLatestLog() {
+function fillDefectFromLatestLog(confirmed = false) {
   if (!logEntries || logEntries.length === 0) {
     showToast('불러올 최근 일지가 없습니다.');
     return;
   }
+  if (!confirmed && hasWorkDraft('defect')) { openConfirmModal('최근 일지 불러오기','작성 중인 부적합을 최근 일지 내용으로 바꿀까요?',()=>fillDefectFromLatestLog(true));return; }
   const latest = logEntries[0];
+  resetDefectEntryForm();
   const grp = applyLogEntryToDefectForm(latest);
+  updateWorkDraftIndicators();
   showToast(`최근 일지를 ${getDefectGroupLabel(grp)} 부적합 입력칸으로 불러왔습니다.`);
 }
 
@@ -4165,28 +4317,16 @@ function saveDefectEntry() {
   syncSameLotDefectFoundTime(lot, clientGroup, foundTime);
   localStorage.setItem('bbt_defect_entries', JSON.stringify(defectEntries));
 
-  document.getElementById('defLot').value = '';
-  document.getElementById('defModel').value = '';
-  document.getElementById('defEquip').value = '';
-  document.getElementById('defSymptom1').value = '';
-  document.getElementById('defSymptom2').value = '';
-  document.getElementById('defActionTime').value = '';
-  document.getElementById('defLoad').value = '';
-  document.getElementById('defShuttle1').value = '';
-  document.getElementById('defShuttle2').value = '';
-  document.getElementById('defActionDetail').value = '';
-  if (document.getElementById('defActionDetail').matches('select')) refreshPinActionLabel(document.getElementById('defActionDetail'));
-  syncShuttleFields('defActionDetail');
-  document.getElementById('defNote').value = '';
-  document.getElementById('defJigPhoto').value = '';
-  linkedDefectDate = '';
-  refreshWorkDateFields();
+  resetDefectEntryForm();
 
   renderDefects();
   showToast(`${getDefectGroupLabel(clientGroup)} 부적합 내역이 저장되었습니다.`);
-  // 저장이 완료된 뒤 부적합 기록표 탭으로 이동합니다.
-  switchTab('records');
-  showRecordTable('defect');
+  // 새 작성 또는 저장된 고객사 기록표로 이동.
+  if(document.getElementById('defContinue')?.checked){
+    updateWorkDraftIndicators();window.scrollTo({top:0,behavior:'instant'});return;
+  }
+  updateWorkDraftIndicators();switchTab('records');
+  showRecordTable('defect');showDefectGroup(clientGroup);
 }
 
 function updateDefectCell(id, field, value) {
@@ -4446,7 +4586,7 @@ function renderClientDefectTable(group, countId, tbodyId) {
   const tbody = document.getElementById(tbodyId);
   if (!tbody) return;
   const ordered = orderDefectEntriesForDisplay(list)
-    .filter(row => inExcelView(row,group));
+    .filter(row => inExcelView(row,group) && recordMatchesSearch(row,group));
   if (countEl) countEl.textContent = ordered.length;
 
   if (ordered.length === 0) {
@@ -4606,7 +4746,8 @@ function startApp() {
   const onWorkDraftInput = event => {
     const el = event.target;
     if (!el || el.id === 'logDate' || el.id === 'defDate') return;
-    if (el.closest('#logFormBody') || (el.closest('#page-defect .form-grid') && !linkedDefectDate)) lockSharedWorkDate();
+    if ((el.closest('#logFormBody') && el.id!=='logContinue') || (el.closest('#page-defect .form-grid') && !linkedDefectDate)) lockSharedWorkDate();
+    updateWorkDraftIndicators();
   };
   document.addEventListener('input', onWorkDraftInput);
   document.addEventListener('change', onWorkDraftInput);
